@@ -1,1379 +1,682 @@
 ﻿<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="dark" />
-  <title>Sorting Algorithms Visualizer</title>
-  <style>
-    :root {
-      --bg: #111622;
-      --card: #192130;
-      --card-dark: #151c29;
-      --main-blue: #2998e0;
-      --blue-hi: #1d84c9;
-      --btn-ink: #101722;
-      --txt: #f3f6fa;
-      --sub: #909bab;
-      --line: #313b4d;
-      --cmp: #e8960c;
-      --swp: #e93b5a;
-      --ok: #1fbb58;
-      --piv: #a17cf0;
-      --rng: #2998e0;
-      --rad: 12px;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorting Algorithms Visualizer</title>
+<style>
+/* colours eyeballed, dark bg + blue accent */
+html,body{margin:0;padding:0}
+*{box-sizing:border-box}
+body {
+  background:#111622; color:#f3f6fa; min-height:100vh; line-height:1.5;
+  font-family:'Segoe UI',system-ui,sans-serif;
+}
+.page{max-width:1180px;margin:0 auto;padding:28px 20px 40px}
+.header{margin-bottom:20px;padding:8px 2px 4px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#909bab;font-size:13px;margin-bottom:10px}
+.eyebrow:before{content:"";width:28px;height:2px;background:#2998e0;border-radius:9px;display:inline-block}
+h1{margin:0;font-size:28px;line-height:1.25}
+.subtitle{margin:10px 0 0;color:#909bab;font-size:14px;max-width:760px}
 
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--txt);
-      line-height: 1.5;
-      min-height: 100vh;
-    }
+/* cards */
+.box{background:#192130;border:1px solid #313b4d;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toolbar{padding:18px;margin-bottom:16px}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.field label{display:block;font-size:13px;margin-bottom:7px;color:#dde4ee;font-weight:600}
+input,select{
+  width:100%;min-height:44px;padding:10px 12px;font-size:14px;font-family:inherit;
+  border:1px solid #313b4d;border-radius:10px;background:#111622;color:#f3f6fa;
+}
+input::placeholder{color:#68758a}
+input:hover,select:hover{border-color:#4a566a}
+input:focus,select:focus,button:focus{outline:2px solid #2998e0;outline-offset:2px}
+.manual-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(180px,.7fr) minmax(160px,.5fr) minmax(160px,.5fr);gap:14px;align-items:end}
+.hint{color:#909bab;font-size:12px;margin-top:7px;min-height:1.2em}
+button{width:100%;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:10px;font-size:14px;cursor:pointer;font-weight:700;font-family:inherit}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.btn-primary{background:#2998e0;color:#101722}
+.btn-primary:hover:not(:disabled){background:#1d84c9}
+.btn-secondary{background:transparent;color:#f3f6fa;border-color:#4a566a}
+/* generate looks different from start on purpose */
+.btn-generate{background:#1c3642;color:#e6f4f8;border-color:#35768e}
+.btn-generate:hover:not(:disabled){background:#244656;border-color:#2998e0}
 
-    .page {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 28px 20px 40px;
-    }
+.status-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 2px 12px;flex-wrap:wrap}
+.status-wrap{display:flex;align-items:center;gap:10px;min-width:220px}
+.dot{width:10px;height:10px;border-radius:50%;background:#68758a;flex:0 0 auto}
+.dot.running{background:#2998e0} .dot.done{background:#1fbb58} .dot.error{background:#f27119}
+#status{font-weight:700;font-size:14px}
+.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#909bab;font-size:12px}
+.legend-item{display:inline-flex;align-items:center;gap:7px}
+.sw{width:12px;height:12px;border-radius:3px;background:#68758a}
+.sw.compare{background:#e8960c} .sw.swap{background:#e93b5a}
+.sw.sorted{background:#1fbb58} .sw.pivot{background:#a17cf0} .sw.range{background:#2998e0}
 
-    .header {
-      margin-bottom: 20px;
-      padding: 8px 2px 4px;
-    }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--sub);
-      font-size: 13px;
-      margin-bottom: 10px;
-      letter-spacing: 0.2px;
-    }
-    .eyebrow::before {
-      content: "";
-      width: 28px;
-      height: 2px;
-      background: var(--main-blue);
-      border-radius: 999px;
-      display: inline-block;
-    }
-    h1 {
-      margin: 0;
-      font-size: 28px;
-      line-height: 1.25;
-      color: var(--txt);
-      font-weight: 700;
-    }
-    .subtitle {
-      margin: 10px 0 0;
-      color: var(--sub);
-      font-size: 14px;
-      max-width: 760px;
-    }
+.viz{padding:16px;margin-bottom:16px}
+.viz-header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;padding:0 2px;flex-wrap:wrap}
+.viz-title{font-size:14px;font-weight:700;color:#dde4ee;margin:0}
+.viz-meta{font-size:12px;color:#909bab}
+.bars{height:300px;display:flex;align-items:flex-end;gap:6px;padding:28px 14px 12px;background:#131a29;border-radius:10px;overflow:hidden;border:1px solid #2a3648;position:relative}
+.bar{flex:1;background:#68758a;border-radius:8px 8px 2px 2px;position:relative;min-width:10px;transition:height .2s,background-color .2s}
+.bar span{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:11px;color:#c6d0dc;white-space:nowrap}
+.bar.compare{background:#e8960c} .bar.swap{background:#e93b5a}
+.bar.sorted{background:#1fbb58} .bar.pivot{background:#a17cf0} .bar.range{background:#2998e0}
 
-    .panel-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--rad);
-      box-shadow: var(--shadow);
-    }
-
-    .toolbar {
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    .field label {
-      display: block;
-      font-size: 13px;
-      margin-bottom: 7px;
-      color: #dde4ee;
-      font-weight: 600;
-    }
-    input, select {
-      width: 100%;
-      min-height: 44px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      font-size: 14px;
-      background: #111622;
-      color: var(--txt);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-      font-family: inherit;
-    }
-    input::placeholder { color: #68758a; }
-    input:hover, select:hover { border-color: #4a566a; }
-    input:focus-visible, select:focus-visible, button:focus-visible {
-      outline: 2px solid var(--main-blue);
-      outline-offset: 2px;
-      border-color: var(--main-blue);
-    }
-
-    .manual-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1.6fr) minmax(180px, 0.7fr) minmax(160px, 0.5fr) minmax(160px, 0.5fr);
-      gap: 14px;
-      align-items: end;
-    }
-    .hint {
-      color: var(--sub);
-      font-size: 12px;
-      margin-top: 7px;
-      min-height: 1.2em;
-    }
-
-    .actions { display: flex; gap: 10px; align-items: stretch; }
-    button {
-      width: 100%;
-      min-height: 44px;
-      padding: 10px 16px;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      font-size: 14px;
-      cursor: pointer;
-      font-weight: 700;
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.02s ease;
-      font-family: inherit;
-    }
-    button:active { transform: translateY(1px); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
-    .btn-primary {
-      background: var(--main-blue);
-      color: var(--btn-ink);
-    }
-    .btn-primary:hover:not(:disabled) { background: var(--blue-hi); }
-    .btn-secondary {
-      background: transparent;
-      color: var(--txt);
-      border-color: #4a566a;
-    }
-    .btn-secondary:hover:not(:disabled) { background: #233043; border-color: #68758a; }
-    .btn-generate {
-      background: #1c3642;
-      color: #e6f4f8;
-      border-color: #35768e;
-    }
-    .btn-generate:hover:not(:disabled) { background: #244656; border-color: var(--main-blue); }
-
-    .status-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin: 14px 2px 12px;
-      flex-wrap: wrap;
-    }
-    .status-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 220px;
-    }
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #68758a;
-      flex: 0 0 auto;
-      box-shadow: 0 0 0 4px rgba(104, 117, 138, 0.15);
-    }
-    .status-dot.running {
-      background: var(--main-blue);
-      box-shadow: 0 0 0 4px rgba(41, 152, 224, 0.18);
-    }
-    .status-dot.done {
-      background: var(--ok);
-      box-shadow: 0 0 0 4px rgba(31, 187, 88, 0.15);
-    }
-    .status-dot.error {
-      background: #f27119;
-      box-shadow: 0 0 0 4px rgba(242, 113, 25, 0.15);
-    }
-    #status { font-weight: 700; color: var(--txt); font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
-    .legend {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-      color: var(--sub);
-      font-size: 12px;
-    }
-    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
-    .swatch {
-      width: 12px; height: 12px; border-radius: 3px;
-      background: #68758a; border: 1px solid rgba(255,255,255,0.08);
-    }
-    .swatch.compare { background: var(--cmp); }
-    .swatch.swap { background: var(--swp); }
-    .swatch.sorted { background: var(--ok); }
-    .swatch.pivot { background: var(--piv); }
-    .swatch.range { background: var(--rng); }
-
-    .viz { padding: 16px; margin-bottom: 16px; }
-    .viz-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-      padding: 0 2px;
-      flex-wrap: wrap;
-    }
-    .viz-title { font-size: 14px; font-weight: 700; color: #dde4ee; margin: 0; }
-    .viz-meta { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums lining-nums; }
-    .bars {
-      height: 300px;
-      display: flex;
-      align-items: flex-end;
-      gap: 6px;
-      padding: 28px 14px 12px;
-      background: #131a29;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid #2a3648;
-      position: relative;
-    }
-    .bar {
-      flex: 1;
-      background: #68758a;
-      border-radius: 8px 8px 2px 2px;
-      position: relative;
-      min-width: 10px;
-      transition: height 0.2s ease, background-color 0.2s ease;
-      border: 1px solid rgba(255,255,255,0.04);
-    }
-    .bar span {
-      position: absolute;
-      top: -24px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 11px;
-      color: #c6d0dc;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      pointer-events: none;
-    }
-    .bar.compare { background: var(--cmp); }
-    .bar.swap { background: var(--swp); }
-    .bar.sorted { background: var(--ok); }
-    .bar.pivot { background: var(--piv); }
-    .bar.range { background: var(--rng); }
-
-    .panels {
-      display: grid;
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-      gap: 16px;
-    }
-    .info-panel { padding: 16px; min-height: 220px; }
-    .panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--line);
-    }
-    .panel-head h3 { margin: 0; font-size: 15px; color: var(--txt); font-weight: 700; }
-    .panel-meta { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums lining-nums; }
-    #arrayText {
-      color: #dde4ee;
-      word-break: break-word;
-      font-size: 14px;
-      line-height: 1.8;
-      font-variant-numeric: tabular-nums;
-      background: #111622;
-      border: 1px solid #263146;
-      border-radius: 8px;
-      padding: 12px;
-      min-height: 52px;
-    }
-    .algo-info {
-      margin-top: 12px;
-      padding: 12px;
-      background: #111622;
-      border: 1px solid #263146;
-      border-radius: 8px;
-      color: #c6d0dc;
-      font-size: 13px;
-      line-height: 1.7;
-    }
-    .algo-info strong { color: var(--txt); }
-    .algo-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid #313b4d;
-      color: #c6d0dc;
-      background: #17202f;
-    }
-    .badge.accent { border-color: rgba(41,152,224,0.35); color: #6ec4ee; background: rgba(41,152,224,0.08); }
-    #steps {
-      max-height: 280px;
-      overflow: auto;
-      font-size: 13px;
-      line-height: 1.8;
-      margin: 0;
-      padding-left: 20px;
-      padding-right: 4px;
-      color: #d9e1ed;
-    }
-    #steps li { margin-bottom: 4px; }
-    #steps li::marker { color: #909bab; }
-    .steps-empty { color: var(--sub); font-size: 13px; padding: 10px 0; }
-
-    #steps::-webkit-scrollbar { width: 10px; }
-    #steps::-webkit-scrollbar-track { background: #17202f; border-radius: 999px; }
-    #steps::-webkit-scrollbar-thumb { background: #4a566a; border-radius: 999px; border: 2px solid #17202f; }
-    #steps::-webkit-scrollbar-thumb:hover { background: #68758a; }
-
-    .hidden { display: none !important; }
-
-    @media (max-width: 768px) {
-      .page { padding: 18px 14px 28px; }
-      .toolbar, .viz, .info-panel { padding: 14px; }
-      .panels { grid-template-columns: 1fr; }
-      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .manual-row { grid-template-columns: 1fr; }
-      .status-bar { align-items: flex-start; }
-      .bars { height: 240px; gap: 4px; padding: 24px 10px 10px; }
-      .bar span { display: none; }
-    }
-  </style>
+.panels{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}
+.info-panel{padding:16px;min-height:220px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #313b4d}
+.panel-head h3{margin:0;font-size:15px}
+.panel-meta{font-size:12px;color:#909bab}
+#arrayText{color:#dde4ee;word-break:break-word;font-size:14px;line-height:1.8;background:#111622;border:1px solid #263146;border-radius:8px;padding:12px;min-height:52px}
+.algo-info{margin-top:12px;padding:12px;background:#111622;border:1px solid #263146;border-radius:8px;color:#c6d0dc;font-size:13px;line-height:1.7}
+.algo-info strong{color:#f3f6fa}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:99px;font-size:11px;border:1px solid #313b4d;color:#c6d0dc;background:#17202f}
+.badge.accent{border-color:rgba(41,152,224,.35);color:#6ec4ee;background:rgba(41,152,224,.08)}
+#steps{max-height:280px;overflow:auto;font-size:13px;line-height:1.8;margin:0;padding-left:20px;padding-right:4px;color:#d9e1ed}
+#steps li{margin-bottom:4px}
+.steps-empty{color:#909bab;font-size:13px;padding:10px 0}
+@media(max-width:768px){
+  .page{padding:18px 14px 28px}
+  .toolbar,.viz,.info-panel{padding:14px}
+  .panels,.controls{grid-template-columns:1fr}
+  .manual-row{grid-template-columns:1fr}
+  .bars{height:240px;gap:4px;padding:24px 10px 10px}
+  .bar span{display:none}
+}
+</style>
 </head>
 <body>
-  <div class="page">
-    <header class="header">
-      <div class="eyebrow">Sorting practice</div>
-      <h1>Sorting Algorithms Visualizer</h1>
-      <p class="subtitle">Enter numbers or generate a random list to visualize sorting.</p>
-    </header>
+<!-- quick page for sorting practice, css above, script below -->
+<!-- took way longer than i expected to line these inputs up, whatever. works on phone too i guess -->
 
-    <section class="panel-card toolbar" lang="en">
-      <div class="controls">
-        <div class="field">
-          <label for="size">Array size</label>
-          <input id="size" type="text" value="10" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label for="algorithm">Sorting algorithm</label>
-          <select id="algorithm">
-            <option value="bubble">Bubble Sort</option>
-            <option value="selection">Selection Sort</option>
-            <option value="insertion">Insertion Sort</option>
-            <option value="merge">Merge Sort</option>
-            <option value="quick">Quick Sort</option>
-            <option value="heap">Heap Sort</option>
-            <option value="external">External Sorting</option>
-            <option value="custom">Custom Sorting</option>
-            <option value="comparison">Comparison-based Sorting</option>
-            <option value="inplace">In-place Sorting</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="order">Order</label>
-          <select id="order">
-            <option value="asc">Ascending (small to large)</option>
-            <option value="desc">Descending (large to small)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="speed">Step speed (ms)</label>
-          <input id="speed" type="text" value="400" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off" />
-        </div>
-      </div>
+<div class="page">
+ <header class="header">
+  <div class="eyebrow">my practice page</div>
+  <h1>Sorting Algorithms Visualizer</h1>
+  <p class="subtitle">Enter numbers or generate a random list to visualize sorting.</p>
+ </header>
 
-      <div class="manual-row">
-        <div class="field field-wide">
-          <label for="manual">Array values (optional)</label>
-          <input id="manual" type="text" placeholder="Example: 5, 3, 8, 1, 2" autocomplete="off" />
-          <div class="hint" id="mainHint">Leave this empty if you want a random array.</div>
-        </div>
-
-        <div class="field" id="customRuleField" style="display:none;">
-          <label for="customRule">Custom rule (key)</label>
-          <select id="customRule">
-            <option value="absolute">Absolute value</option>
-            <option value="digitsum">Digit sum</option>
-            <option value="lastdigit">Last digit</option>
-            <option value="parity">Even/Odd then value</option>
-            <option value="mod">Modulo (n % k)</option>
-            <option value="length">Digit count (numeric length)</option>
-          </select>
-        </div>
-
-        <div class="field" id="customModField" style="display:none;">
-          <label for="customMod">Modulo k</label>
-          <input id="customMod" type="text" value="3" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off" />
-        </div>
-
-        <div class="field" id="chunkField" style="display:none;">
-          <label for="chunkSize">Chunk size (external)</label>
-          <input id="chunkSize" type="text" value="3" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off" />
-        </div>
-
-        <div>
-          <button id="generate" class="btn-generate" type="button">Generate Array</button>
-        </div>
-        <div>
-          <button id="start" class="btn-primary" type="button">Start Sorting</button>
-        </div>
-      </div>
-      <div class="hint" id="modeHint"></div>
-    </section>
-
-    <div class="status-bar">
-      <div class="status-wrap">
-        <span class="status-dot" id="statusDot"></span>
-        <div id="status">Status: Ready</div>
-      </div>
-      <div class="legend">
-        <span class="legend-item"><span class="swatch compare"></span>Compare</span>
-        <span class="legend-item"><span class="swatch swap"></span>Swap / Move</span>
-        <span class="legend-item"><span class="swatch pivot"></span>Pivot / Key</span>
-        <span class="legend-item"><span class="swatch range"></span>Active range</span>
-        <span class="legend-item"><span class="swatch sorted"></span>Sorted</span>
-      </div>
-    </div>
-
-    <section class="panel-card viz">
-      <div class="viz-header">
-        <p class="viz-title">Visual array</p>
-        <p class="viz-meta" id="vizMeta">0 items</p>
-      </div>
-      <div class="bars" id="bars"></div>
-    </section>
-
-    <div class="panels">
-      <section class="panel-card info-panel">
-        <div class="panel-head">
-          <h3>Current array</h3>
-          <span class="panel-meta">Before, during, and after sorting</span>
-        </div>
-        <div id="arrayText"></div>
-        <div class="algo-info" id="algoInfo"></div>
-      </section>
-
-      <section class="panel-card info-panel">
-        <div class="panel-head">
-          <h3>Steps log</h3>
-          <span class="panel-meta" id="stepsCount">0 steps</span>
-        </div>
-        <ol id="steps"></ol>
-        <div id="stepsEmpty" class="steps-empty">No steps yet.</div>
-      </section>
-    </div>
+ <!-- settings. lots of inputs, yeah -->
+ <section class="box toolbar">
+  <div class="controls">
+   <div class="field">
+    <label for="size">size (2-30)</label>
+    <input type="text" id="size" value="10" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off">
+   </div>
+   <div class="field"><label for="algorithm">algorithm</label>
+    <select id="algorithm">
+      <option value="bubble">Bubble Sort</option>
+      <option value="selection">Selection Sort</option>
+      <option value="insertion">Insertion Sort</option>
+      <option value="merge">Merge Sort</option>
+      <option value="quick">Quick Sort</option>
+      <option value="heap">Heap Sort</option>
+      <option value="external">External Sorting</option>
+      <option value="custom">Custom Sorting</option>
+      <option value="comparison">Comparison-based Sorting</option>
+      <option value="inplace">In-place Sorting</option>
+    </select>
+   </div>
+   <div class="field">
+     <label for="order">Order</label>
+     <select id="order">
+      <option value="asc">Ascending</option>
+      <option value="desc">Descending</option>
+     </select>
+   </div>
+   <div class="field"><label for="speed">speed ms</label>
+    <input id="speed" type="text" value="400" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off">
+    <!-- note to self: size/speed need plain digits, fixDigits() in the script handles arabic ones -->
+   </div>
   </div>
-  <script>
-    let array = [];
-    let sorting = false;
 
-    const sizeEl = document.getElementById('size');
-    const manualEl = document.getElementById('manual');
-    const algoEl = document.getElementById('algorithm');
-    const orderEl = document.getElementById('order');
-    const speedEl = document.getElementById('speed');
-    const customRuleEl = document.getElementById('customRule');
-    const customModEl = document.getElementById('customMod');
-    const chunkSizeEl = document.getElementById('chunkSize');
-    const customRuleField = document.getElementById('customRuleField');
-    const customModField = document.getElementById('customModField');
-    const chunkField = document.getElementById('chunkField');
-    const modeHintEl = document.getElementById('modeHint');
+  <div class="manual-row">
+   <div class="field"><label for="manual">type numbers here (optional)</label>
+    <input id="manual" type="text" placeholder="Example: 5, 3, 8, 1, 2" autocomplete="off">
+    <div class="hint" id="mainHint">leave blank for random numbers</div>
+   </div>
+   <!-- these 3 stay hidden till you pick custom or external, js turns them on -->
+   <div class="field" id="ruleBox" style="display:none;"><label for="customRule">key rule</label>
+    <select id="customRule">
+     <option value="absolute">abs value</option>
+     <option value="digitsum">Digit sum</option>
+     <option value="lastdigit">Last digit</option>
+     <option value="parity">even/odd then value</option>
+     <option value="mod">n % k</option>
+     <option value="length">digit count</option>
+    </select>
+   </div>
+   <div class="field" id="modBox" style="display:none;"><label for="modK">mod k</label>
+    <input id="modK" type="text" value="3" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off">
+   </div>
+   <div class="field" id="chunkBox" style="display:none;"><label for="chunk">chunk size</label>
+    <input id="chunk" type="text" value="3" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off">
+   </div>
+   <div><button id="generate" class="btn-generate" type="button">Generate Array</button></div>
+   <div><button id="start" class="btn-primary" type="button">Start Sorting</button></div>
+  </div>
+  <div class="hint" id="modeHint"></div>
+ </section>
 
-    const barsEl = document.getElementById('bars');
-    const stepsEl = document.getElementById('steps');
-    const stepsCountEl = document.getElementById('stepsCount');
-    const stepsEmptyEl = document.getElementById('stepsEmpty');
-    const arrayTextEl = document.getElementById('arrayText');
-    const statusEl = document.getElementById('status');
-    const statusDotEl = document.getElementById('statusDot');
-    const vizMetaEl = document.getElementById('vizMeta');
-    const algoInfoEl = document.getElementById('algoInfo');
-    const generateBtn = document.getElementById('generate');
-    const startBtn = document.getElementById('start');
+ <div class="status-bar">
+  <div class="status-wrap"><span class="dot" id="statusDot"></span><div id="status">Status: Ready</div></div>
+  <div class="legend">
+   <!-- colours here match the bars, try not to change one without the other -->
+   <span class="legend-item"><span class="sw compare"></span>Compare</span>
+   <span class="legend-item"><span class="sw swap"></span>swap</span>
+   <span class="legend-item"><span class="sw pivot"></span>pivot</span>
+   <span class="legend-item"><span class="sw range"></span>range</span>
+   <span class="legend-item"><span class="sw sorted"></span>Sorted</span>
+  </div>
+ </div>
 
-    const algoData = {
-      bubble: {
-        title: 'Bubble Sort',
-        desc: 'Repeatedly compares adjacent elements and swaps them when they are in the wrong order. Simple and visual, but slow on large inputs.',
-        badges: ['Comparison-based', 'In-place', 'Stable', 'O(n²) time']
-      },
-      selection: {
-        title: 'Selection Sort',
-        desc: 'Finds the next minimum/maximum element and places it in its final position. Fewer swaps, but still does many comparisons.',
-        badges: ['Comparison-based', 'In-place', 'O(n²) time']
-      },
-      insertion: {
-        title: 'Insertion Sort',
-        desc: 'Builds the sorted portion one element at a time by inserting each new value into its correct position.',
-        badges: ['Comparison-based', 'In-place', 'Stable', 'Good for small/nearly sorted arrays']
-      },
-      merge: {
-        title: 'Merge Sort',
-        desc: 'Splits the array into halves, sorts each half, then merges them back in order. It is stable and has predictable performance.',
-        badges: ['Comparison-based', 'Not in-place', 'Stable', 'O(n log n) time']
-      },
-      quick: {
-        title: 'Quick Sort',
-        desc: 'Picks a pivot, puts smaller/larger values around it, then sorts the left and right parts. Fast in practice and in-place.',
-        badges: ['Comparison-based', 'In-place', 'Average O(n log n)']
-      },
-      heap: {
-        title: 'Heap Sort',
-        desc: 'Builds a heap, then moves the top value to the end one by one. Good performance and no extra array needed.',
-        badges: ['Comparison-based', 'In-place', 'O(n log n) time']
-      },
-      external: {
-        title: 'External Sorting (Simulated)',
-        desc: 'Simulates sorting data that does not fit in memory: sort small chunks first, then merge the sorted chunks.',
-        badges: ['Chunked', 'Merge-based', 'For large data']
-      },
-      custom: {
-        title: 'Custom Sorting',
-        desc: 'Sorts by a rule you choose (a key). If two values share the same key, the original number decides the order.',
-        badges: ['Custom comparator', 'Comparison-based', 'Stable']
-      },
-      comparison: {
-        title: 'Comparison-based Sorting',
-        desc: 'A category of sorting where order comes from comparing values. This demo shows it with a comparator-based merge sort.',
-        badges: ['Category', 'Comparator', 'Uses merge sort']
-      },
-      inplace: {
-        title: 'In-place Sorting',
-        desc: 'A category of sorting that uses very little extra memory. This demo shows it with in-place quick sort (Lomuto partition).',
-        badges: ['Category', 'In-place', 'Uses quick sort']
+ <section class="box viz">
+  <div class="viz-header"><p class="viz-title">bars</p><p class="viz-meta" id="vizMeta">0 items</p></div>
+  <div class="bars" id="bars"></div>
+ </section>
+
+ <!-- two boxes at the bottom, array on left / log on right -->
+ <div class="panels">
+  <section class="box info-panel">
+   <div class="panel-head"><h3>array</h3><span class="panel-meta">live array</span></div>
+   <div id="arrayText"></div>
+   <div class="algo-info" id="algoInfo"></div>
+  </section>
+  <section class="box info-panel">
+   <div class="panel-head"><h3>Steps log</h3><span class="panel-meta" id="stepsCount">0 steps</span></div>
+   <!-- steps list gets filled by log(), capped at 400 so it doesnt freeze -->
+   <ol id="steps"></ol>
+   <div id="stepsEmpty" class="steps-empty">No steps yet.</div>
+  </section>
+ </div>
+</div>
+
+<script>
+// sorting practice page. yeah i know its messy
+var arr=[], running=false;
+function $(id){ return document.getElementById(id) }
+var sizeEl=$('size'), speedEl=$('speed');
+var manualEl=$('manual'), algoEl=$('algorithm'), orderEl=$('order');
+var barsEl=$('bars'), stepsEl=$('steps');
+var stepsCnt=$('stepsCount'), stepsEmpty=$('stepsEmpty'), arrTxt=$('arrayText');
+var statusEl=$('status'), statusDot=$('statusDot'), vizMeta=$('vizMeta');
+var infoEl=$('algoInfo'), genBtn=$('generate'), startBtn=$('start');
+var ruleEl=$('customRule'), modEl=$('modK'), chunkEl=$('chunk'), modeHint=$('modeHint');
+// old idea: used to store notes in a big object, meh
+function wait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function status(txt, cls){ statusEl.textContent='Status: '+txt; statusDot.className='dot'+(cls?' '+cls:''); }
+function log(txt){
+  var li=document.createElement('li'); li.textContent=txt; stepsEl.appendChild(li);
+  while(stepsEl.children.length>400) stepsEl.removeChild(stepsEl.firstChild);
+  stepsCnt.textContent=stepsEl.children.length+' steps';
+  stepsEmpty.style.display=stepsEl.children.length?'none':'block';
+  stepsEl.scrollTop=stepsEl.scrollHeight;
+}
+function clearLog(){ stepsEl.innerHTML=''; stepsCnt.textContent='0 steps'; stepsEmpty.style.display='block'; }
+// arabic digits to normal ones, else Number() gives NaN
+function fixDigits(s){
+  var a='٠١٢٣٤٥٦٧٨٩', b='۰۱۲۳۴۵۶۷۸۹', o='', i, k;
+  s=String(s);
+  for(i=0;i<s.length;i++){
+    k=a.indexOf(s[i]); if(k>=0){ o+=k; continue; }
+    k=b.indexOf(s[i]); o += k>=0 ? String(k) : s[i];
+  }
+  return o;
+}
+function getNum(el, def, lo, hi){
+  var v=parseInt(fixDigits(el.value).replace(/[^\d-]/g,''),10);
+  if(isNaN(v)){ el.value=def; return def; }
+  v=Math.max(lo,Math.min(hi,v)); el.value=v; return v;
+}
+function speed(){ return getNum(speedEl,400,50,2000); }
+function sizeVal(){ return getNum(sizeEl,10,2,30); }
+function modVal(){ return getNum(modEl,3,2,20); }
+function chunkVal(){ return getNum(chunkEl,3,2,Math.min(10,Math.max(2,arr.length||sizeVal()))); }
+function lockButtons(off){
+  var l=[genBtn,startBtn,sizeEl,manualEl,algoEl,orderEl,speedEl,ruleEl,modEl,chunkEl];
+  for(var i=0;i<l.length;i++) l[i].disabled=off;
+}
+function showInfo(){
+  var k=algoEl.value, d='';
+  if(k==='bubble') d='swap neighbors';
+  else if(k==='selection') d='min/max each pass';
+  else if(k==='insertion') d='slide right, drop key';
+  else if(k==='merge') d='split + merge';
+  else if(k==='quick') d='pivot split';
+  else if(k==='heap') d='heapify';
+  else if(k==='external') d='chunks';
+  else if(k==='custom') d='by key';
+  else if(k==='comparison') d='cmp demo';
+  else d='in-place quick';
+  infoEl.innerHTML='<strong>'+algoEl.options[algoEl.selectedIndex].text+':</strong> '+d;
+  $('ruleBox').style.display = k==='custom' ? '' : 'none';
+  $('modBox').style.display = (k==='custom' && ruleEl.value==='mod') ? '' : 'none';
+  $('chunkBox').style.display = k==='external' ? '' : 'none';
+  if(k==='custom') modeHint.textContent='key first, value breaks tie';
+  else if(k==='external') modeHint.textContent='chunks then merge';
+  else modeHint.textContent='';
+}
+
+function draw(hl, done){
+  hl=hl||{}; done=done||[];
+  barsEl.innerHTML='';
+  var mn=arr[0], mx=arr[0], i, v, d;
+  for(i=1;i<arr.length;i++){ if(arr[i]<mn) mn=arr[i]; if(arr[i]>mx) mx=arr[i]; }
+  d=mx-mn;
+  for(i=0;i<arr.length;i++){
+    v=arr[i];
+    var bar=document.createElement('div');
+    bar.className='bar';
+    bar.style.height=(34+(d===0?.55:(v-mn)/d)*220)+'px';
+    if(hl.range && i>=hl.range[0] && i<=hl.range[1]) bar.classList.add('range');
+    if(hl.compare && hl.compare.indexOf(i)>=0) bar.classList.add('compare');
+    if(hl.swap && hl.swap.indexOf(i)>=0) bar.classList.add('swap');
+    if(hl.pivot && hl.pivot.indexOf(i)>=0) bar.classList.add('pivot');
+    if(done.indexOf(i)>=0) bar.classList.add('sorted');
+    var s=document.createElement('span'); s.textContent=v; bar.appendChild(s);
+    bar.title = algoEl.value==='custom' ? (v+' | key='+keyOf(v)) : String(v);
+    barsEl.appendChild(bar);
+  }
+  arrTxt.textContent='['+arr.join(', ')+']';
+  vizMeta.textContent=arr.length+' items';
+}
+
+function err(msg){ status(msg,'error'); log('! '+msg); alert(msg); }
+// ٠١٢٣ -> 123 , simple loop, no fancy map
+
+function readList(t){
+  var ps=fixDigits(t).trim().split(/[\s,،]+/), out=[], i, n;
+  for(i=0;i<ps.length;i++){
+    if(!ps[i]) continue;
+    n=Number(ps[i]);
+    if(!isFinite(n)) return null;
+    out.push(n);
+  }
+  return out;
+}
+
+function makeArray(){
+  if(running) return;
+  var raw=manualEl.value, vals=readList(raw);
+  sizeVal(); speed(); modVal(); chunkVal();
+  if(raw.trim() && vals.length===0){ err('bad numbers'); return; }
+  if(vals===null){ err('use commas'); return; }
+  if(vals.length){
+    if(vals.length<2){ err('2+ nums'); return; }
+    if(vals.length>30){ err('<=30'); return; }
+    arr=vals; manualEl.value=arr.join(', ');
+  } else {
+    var sz=sizeVal(); arr=[];
+    for(var i=0;i<sz;i++) arr.push(Math.floor(Math.random()*90)+10);
+  }
+  clearLog(); status('Ready',''); draw(); showInfo();
+  log('arr: ['+arr.join(', ')+']');
+}
+
+function cmp(a,b,ord){
+  if(a===b) return 0;
+  return ord==='asc' ? (a>b?1:-1) : (a<b?1:-1);
+}
+
+function keyOf(v){
+  var rule=ruleEl.value, x=Math.abs(Number(v)), digits=String(x), sum=0, j;
+  if(rule==='absolute') return x;
+  if(rule==='digitsum'){
+    for(j=0;j<digits.length;j++) sum+=Number(digits[j]);
+    return sum;
+  }
+  if(rule==='lastdigit') return x%10;
+  if(rule==='parity') return x%2===0?0:1;
+  if(rule==='mod') return x%modVal();
+  if(rule==='length') return digits.length;
+  return Number(v);
+}
+function rangeOf(a,b){ var o=[]; for(var i=a;i<=b;i++) o.push(i); return o; }
+
+// 1. bubble - dumb but works
+async function bubble(ord){
+  var n=arr.length, done=[], i, j, t;
+  for(i=0;i<n-1;i++){
+    for(j=0;j<n-i-1;j++){
+      draw({compare:[j,j+1]},done);
+      log('cmp '+arr[j]+'/'+arr[j+1]);
+      await wait(speed());
+      if(ord==='asc'?arr[j]>arr[j+1]:arr[j]<arr[j+1]){
+        t=arr[j]; arr[j]=arr[j+1]; arr[j+1]=t;
+        log('sw '+arr[j]+','+arr[j+1]);
+        draw({swap:[j,j+1]},done);
+        await wait(speed());
       }
-    };
-
-    function sleep(ms) {
-      return new Promise(function (resolve) {
-        setTimeout(resolve, ms);
-      });
     }
+    done.unshift(n-i-1);
+    draw({},done);
+  }
+  if(n) done.unshift(0);
+  draw({},rangeOf(0,n-1));
+}
 
-    function setStatus(text, tone) {
-      statusEl.textContent = 'Status: ' + text;
-      statusDotEl.className = 'status-dot' + (tone ? ' ' + tone : '');
+// 2. selection
+async function selection(ord){
+  var n=arr.length, done=[], i, j, best;
+  for(i=0;i<n;i++){
+    best=i;
+    for(j=i+1;j<n;j++){
+      draw({compare:[best,j],pivot:[i]},done);
+      log('best '+arr[best]+' vs '+arr[j]);
+      await wait(speed());
+      if(ord==='asc'?arr[j]<arr[best]:arr[j]>arr[best]) best=j;
     }
+    if(best!==i){
+      var tmp=arr[i]; arr[i]=arr[best]; arr[best]=tmp;
+      log('put '+arr[i]+' at '+i);
+      draw({swap:[i,best]},done);
+      await wait(speed());
+    }
+    done.push(i); draw({},done);
+  }
+}
 
-    function logStep(text) {
-      const li = document.createElement('li');
-      li.textContent = text;
-      stepsEl.appendChild(li);
-      while (stepsEl.children.length > 400) {
-        stepsEl.removeChild(stepsEl.firstChild);
+// 3. insertion
+async function insertion(ord){
+  var n=arr.length, i, j, key;
+  for(i=1;i<n;i++){
+    key=arr[i]; j=i-1;
+    draw({pivot:[i]},rangeOf(0,i-1));
+    log('take '+key);
+    await wait(speed());
+    while(j>=0 && (ord==='asc'?arr[j]>key:arr[j]<key)){
+      log('shift '+arr[j]);
+      arr[j+1]=arr[j]; j--;
+      draw({swap:[j+1]},rangeOf(0,i-1));
+      await wait(speed());
+    }
+    arr[j+1]=key;
+    draw({},rangeOf(0,i));
+    log('drop '+key+' @'+(j+1));
+    await wait(speed());
+  }
+  draw({},rangeOf(0,n-1));
+}
+
+// 4. merge sort
+async function mergeSort(ord){
+  var n=arr.length, buf=arr.slice();
+  async function merge(lo,mid,hi){
+    var k,i=lo,j=mid+1;
+    for(k=lo;k<=hi;k++) buf[k]=arr[k];
+    for(k=lo;k<=hi;k++){
+      if(i>mid){ arr[k]=buf[j++]; }
+      else if(j>hi){ arr[k]=buf[i++]; }
+      else {
+        draw({range:[lo,hi],compare:[k]},[]);
+        log('merge cmp '+buf[i]+'/'+buf[j]);
+        await wait(speed());
+        if(cmp(buf[i],buf[j],ord)<=0) arr[k]=buf[i++];
+        else arr[k]=buf[j++];
       }
-      const count = stepsEl.children.length;
-      stepsCountEl.textContent = count + (count === 1 ? ' step' : ' steps');
-      stepsEmptyEl.style.display = count === 0 ? 'block' : 'none';
-      stepsEl.scrollTop = stepsEl.scrollHeight;
+      draw({range:[lo,hi],swap:[k]},[]);
     }
+  }
+  async function split(lo,hi){
+    if(lo>=hi) return;
+    var mid=Math.floor((lo+hi)/2);
+    draw({range:[lo,hi],pivot:[mid]},[]);
+    log('split '+lo+'..'+hi);
+    await wait(speed());
+    await split(lo,mid); await split(mid+1,hi);
+    await merge(lo,mid,hi);
+    if(lo===0&&hi===n-1) draw({},rangeOf(0,n-1));
+  }
+  await split(0,n-1);
+  draw({},rangeOf(0,n-1));
+}
 
-    function clearSteps() {
-      stepsEl.innerHTML = '';
-      stepsCountEl.textContent = '0 steps';
-      stepsEmptyEl.style.display = 'block';
-    }
-
-    function fixArabicNumbers(str) {
-      const map = {
-        "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
-        "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9"
-      };
-      return String(str).replace(/[٠-٩۰-۹]/g, function (d) { return map[d] || d; });
-    }
-
-    function getValidNumber(el, fallback, min, max) {
-      const raw = fixArabicNumbers(el.value).trim();
-      const cleaned = raw.replace(/[^\d-]/g, "");
-      const v = Number(cleaned);
-      if (!Number.isFinite(v)) {
-        el.value = String(fallback);
-        return fallback;
-      }
-      const clamped = Math.min(max, Math.max(min, Math.round(v)));
-      el.value = String(clamped);
-      return clamped;
-    }
-
-    function getSpeed() {
-      return getValidNumber(speedEl, 400, 50, 2000);
-    }
-
-    function getSizeValue() {
-      return getValidNumber(sizeEl, 10, 2, 30);
-    }
-
-    function getChunkSize() {
-      const max = Math.max(2, array.length || getSizeValue() || 10);
-      return getValidNumber(chunkSizeEl, 3, 2, Math.min(10, max));
-    }
-
-    function getModValue() {
-      return getValidNumber(customModEl, 3, 2, 20);
-    }
-
-    function toggleInputs(disabled) {
-      generateBtn.disabled = disabled;
-      startBtn.disabled = disabled;
-      sizeEl.disabled = disabled;
-      manualEl.disabled = disabled;
-      algoEl.disabled = disabled;
-      orderEl.disabled = disabled;
-      speedEl.disabled = disabled;
-      customRuleEl.disabled = disabled;
-      customModEl.disabled = disabled;
-      chunkSizeEl.disabled = disabled;
-    }
-
-    function updateAlgoUI() {
-      const algo = algoEl.value;
-      const info = algoData[algo] || algoData.bubble;
-      let badgeHtml = '';
-      for (let i = 0; i < info.badges.length; i++) {
-        const b = info.badges[i];
-        badgeHtml += '<span class="badge' + (b.indexOf('Category') === -1 ? ' accent' : '') + '">' + b + '</span>';
-      }
-      algoInfoEl.innerHTML = '<strong>' + info.title + ':</strong> ' + info.desc +
-        '<div class="algo-badges">' + badgeHtml + '</div>';
-
-      const isCustom = algo === 'custom';
-      const isExternal = algo === 'external';
-      customRuleField.style.display = isCustom ? '' : 'none';
-      customModField.style.display = (isCustom && customRuleEl.value === 'mod') ? '' : 'none';
-      chunkField.style.display = isExternal ? '' : 'none';
-
-      if (isCustom) {
-        modeHintEl.textContent = 'Custom mode uses the selected key first. If two values have the same key, the original number is used.';
-      } else if (isExternal) {
-        modeHintEl.textContent = 'External mode splits the array into chunks, sorts each chunk, then merges them back together.';
-      } else if (algo === 'comparison') {
-        modeHintEl.textContent = 'Comparison-based mode sorts by comparing values with a comparator.';
-      } else if (algo === 'inplace') {
-        modeHintEl.textContent = 'In-place mode sorts inside the same array without using extra merge arrays.';
-      } else {
-        modeHintEl.textContent = '';
-      }
-    }
-
-    function render(highlights, sortedIndices) {
-      const active = highlights || {};
-      const sorted = sortedIndices || [];
-      barsEl.innerHTML = '';
-
-      let maxVal = array[0] || 0;
-      let minVal = array[0] || 0;
-      for (let k = 1; k < array.length; k++) {
-        if (array[k] > maxVal) maxVal = array[k];
-        if (array[k] < minVal) minVal = array[k];
-      }
-      const range = maxVal - minVal;
-
-      for (let i = 0; i < array.length; i++) {
-        const value = array[i];
-        const bar = document.createElement('div');
-        bar.className = 'bar';
-
-        const normalized = range === 0 ? 0.55 : (value - minVal) / range;
-        bar.style.height = (34 + normalized * 220) + 'px';
-
-        if (active.range && i >= active.range[0] && i <= active.range[1]) bar.classList.add('range');
-        if (active.compare && active.compare.indexOf(i) !== -1) bar.classList.add('compare');
-        if (active.swap && active.swap.indexOf(i) !== -1) bar.classList.add('swap');
-        if (active.pivot && active.pivot.indexOf(i) !== -1) bar.classList.add('pivot');
-        if (sorted.indexOf(i) !== -1) bar.classList.add('sorted');
-
-        const label = document.createElement('span');
-        label.textContent = value;
-        bar.appendChild(label);
-
-        let title = String(value);
-        if (algoEl.value === 'custom') {
-          title += ' | key=' + getCustomKey(value);
+// 5. quick sort (Lomuto)
+async function quick(ord, tag){
+  var n=arr.length, pre=tag||'quick';
+  async function part(lo,hi){
+    var piv=arr[hi], i=lo, j;
+    log(pre+' pivot '+piv+' @'+hi);
+    draw({range:[lo,hi],pivot:[hi]},[]);
+    await wait(speed());
+    for(j=lo;j<hi;j++){
+      draw({range:[lo,hi],pivot:[hi],compare:[j,i]},[]);
+      log('i='+i+' j='+j+' vs piv '+piv);
+      await wait(speed());
+      if(ord==='asc'?arr[j]<piv:arr[j]>piv){
+        if(i!==j){
+          [arr[i],arr[j]]=[arr[j],arr[i]];
+          log('swap '+arr[i]+' <-> '+arr[j]);
+          draw({range:[lo,hi],pivot:[hi],swap:[i,j]},[]);
+          await wait(speed());
         }
-        bar.title = title;
-        barsEl.appendChild(bar);
-      }
-
-      arrayTextEl.textContent = '[' + array.join(', ') + ']';
-      vizMetaEl.textContent = array.length + (array.length === 1 ? ' item' : ' items');
-    }
-
-    function showError(message) {
-      setStatus(message, 'error');
-      logStep('Note: ' + message);
-      alert(message);
-    }
-
-    function parseManualInput(text) {
-      const trimmed = fixArabicNumbers(text).trim();
-      const tokens = trimmed.split(/[\s,\u060C]+/);
-      const values = [];
-      for (let i = 0; i < tokens.length; i++) {
-        if (tokens[i] === '') continue;
-        const n = Number(tokens[i]);
-        if (!Number.isFinite(n)) return { error: true, empty: false, values: [] };
-        values.push(n);
-      }
-      if (values.length === 0) return { error: false, empty: true, values: [] };
-      return { error: false, empty: false, values: values };
-    }
-
-    function generateArray() {
-      if (sorting) return;
-      const manualRaw = manualEl.value;
-      const parsed = parseManualInput(manualRaw);
-
-      getSizeValue();
-      getSpeed();
-      getModValue();
-      getChunkSize();
-
-      if (manualRaw.trim() && parsed.empty) {
-        showError('Enter valid numbers, or leave this field empty for a random array.');
-        return;
-      }
-
-      if (!parsed.empty) {
-        if (parsed.error) {
-          showError('Use numbers separated by commas (example: 5, -2, 8).');
-          return;
-        }
-        if (parsed.values.length < 2) {
-          showError('Add at least 2 numbers.');
-          return;
-        }
-        if (parsed.values.length > 30) {
-          showError('You can enter up to 30 numbers.');
-          return;
-        }
-        array = parsed.values.slice();
-        manualEl.value = array.join(', ');
-      } else {
-        const size = getSizeValue();
-        array = [];
-        for (let i = 0; i < size; i++) {
-          array.push(Math.floor(Math.random() * 90) + 10);
-        }
-      }
-
-      clearSteps();
-      setStatus('Ready', '');
-      render();
-      updateAlgoUI();
-      logStep('Array ready: [' + array.join(', ') + ']');
-    }
-
-    function compareValues(a, b, order) {
-      if (a === b) return 0;
-      if (order === 'asc') return a > b ? 1 : -1;
-      return a < b ? 1 : -1;
-    }
-
-    function getCustomKey(value) {
-      const rule = customRuleEl.value;
-      const abs = Math.abs(Number(value));
-      if (rule === 'absolute') return abs;
-      if (rule === 'digitsum') {
-        const chars = String(abs).split('');
-        let sum = 0;
-        for (let i = 0; i < chars.length; i++) sum += Number(chars[i]);
-        return sum;
-      }
-      if (rule === 'lastdigit') return abs % 10;
-      if (rule === 'parity') return (abs % 2 === 0) ? 0 : 1;
-      if (rule === 'mod') return abs % getModValue();
-      if (rule === 'length') return String(abs).length;
-      return Number(value);
-    }
-
-    function formatValueWithKey(v) {
-      return v + ' (key ' + getCustomKey(v) + ')';
-    }
-
-    function compareByCustomRule(a, b, order) {
-      const ka = getCustomKey(a);
-      const kb = getCustomKey(b);
-      if (ka !== kb) return compareValues(ka, kb, order);
-      return compareValues(a, b, order);
-    }
-
-    function indicesRange(start, end) {
-      const out = [];
-      for (let i = start; i <= end; i++) out.push(i);
-      return out;
-    }
-
-    async function bubbleSort(order) {
-      const n = array.length;
-      const sorted = [];
-      for (let i = 0; i < n - 1; i++) {
-        for (let j = 0; j < n - i - 1; j++) {
-          render({ compare: [j, j + 1] }, sorted);
-          logStep('Compare ' + array[j] + ' and ' + array[j + 1]);
-          await sleep(getSpeed());
-          if (order === 'asc' ? array[j] > array[j + 1] : array[j] < array[j + 1]) {
-            logStep('Swap ' + array[j] + ' and ' + array[j + 1]);
-            [array[j], array[j + 1]] = [array[j + 1], array[j]];
-            render({ swap: [j, j + 1] }, sorted);
-            await sleep(getSpeed());
-          }
-        }
-        sorted.unshift(n - i - 1);
-        render({}, sorted);
-      }
-      if (n > 0) sorted.unshift(0);
-      render({}, indicesRange(0, n - 1));
-    }
-
-    async function selectionSort(order) {
-      const n = array.length;
-      const sorted = [];
-      for (let i = 0; i < n; i++) {
-        let target = i;
-        render({ pivot: [i] }, sorted);
-        for (let j = i + 1; j < n; j++) {
-          render({ compare: [target, j], pivot: [i] }, sorted);
-          logStep('Compare current best ' + array[target] + ' with ' + array[j]);
-          await sleep(getSpeed());
-          const better = order === 'asc' ? array[j] < array[target] : array[j] > array[target];
-          if (better) {
-            target = j;
-            render({ pivot: [i], compare: [target] }, sorted);
-            logStep('New best candidate: ' + array[target] + ' (index ' + target + ')');
-            await sleep(getSpeed());
-          }
-        }
-        if (target !== i) {
-          logStep('Swap ' + array[i] + ' and ' + array[target]);
-          const temp = array[i];
-          array[i] = array[target];
-          array[target] = temp;
-          render({ swap: [i, target] }, sorted);
-          await sleep(getSpeed());
-        } else {
-          logStep('Value ' + array[i] + ' is already in the correct position');
-        }
-        sorted.push(i);
-        render({}, sorted);
+        i++;
       }
     }
+    if(i!==hi){
+      var t=arr[i]; arr[i]=arr[hi]; arr[hi]=t;
+      log('pivot '+piv+' -> '+i);
+      draw({range:[lo,hi],swap:[i,hi],pivot:[i]},[]);
+      await wait(speed());
+    } else log('pivot '+piv+' stays at '+i);
+    return i;
+  }
+  async function rec(lo,hi){
+    if(lo>=hi){ if(lo===hi) draw({pivot:[lo]},[]); return; }
+    draw({range:[lo,hi]},[]);
+    log(pre+' range '+lo+'..'+hi);
+    await wait(speed());
+    var p=await part(lo,hi);
+    draw({pivot:[p],range:[lo,hi]},[p]);
+    await rec(lo,p-1); await rec(p+1,hi);
+  }
+  await rec(0,n-1);
+  draw({},rangeOf(0,n-1));
+}
 
-    async function insertionSort(order) {
-      const n = array.length;
-      for (let i = 1; i < n; i++) {
-        const key = array[i];
-        let j = i - 1;
-        logStep('Pick ' + key + ' to insert into the sorted left side');
-        render({ pivot: [i] }, indicesRange(0, i - 1));
-        await sleep(getSpeed());
-
-        while (j >= 0 && (order === 'asc' ? array[j] > key : array[j] < key)) {
-          render({ compare: [j, j + 1], swap: [j + 1], pivot: [j] }, indicesRange(0, i - 1));
-          logStep('Shift ' + array[j] + ' one position to the right');
-          array[j + 1] = array[j];
-          j--;
-          render({ swap: [j + 1], pivot: [j + 1] }, indicesRange(0, i - 1));
-          await sleep(getSpeed());
-        }
-        array[j + 1] = key;
-        render({}, indicesRange(0, i));
-        logStep('Place ' + key + ' at index ' + (j + 1));
-        await sleep(getSpeed());
-      }
-      render({}, indicesRange(0, n - 1));
+// 6. heap sort. careful with root index here
+async function heapSort(ord){
+  var n=arr.length;
+  function better(child,parent){ return ord==='asc'?child>parent:child<parent; }
+  async function sink(sz,root){
+    var best=root, l=2*root+1, r=2*root+2;
+    if(l<sz){
+      draw({compare:[best,l],range:[0,sz-1]},rangeOf(sz,n-1));
+      log(arr[best]+' vs L'+arr[l]);
+      await wait(speed());
+      if(better(arr[l],arr[best])) best=l;
     }
-
-    async function mergeSort(order) {
-      const n = array.length;
-      const aux = array.slice();
-
-      async function merge(lo, mid, hi) {
-        for (let k = lo; k <= hi; k++) aux[k] = array[k];
-        let i = lo;
-        let j = mid + 1;
-        logStep('Merge ranges [' + lo + '..' + mid + '] and [' + (mid + 1) + '..' + hi + ']');
-
-        for (let k = lo; k <= hi; k++) {
-          if (i > mid) {
-            array[k] = aux[j++];
-            render({ range: [lo, hi], swap: [k] }, []);
-            logStep('Take ' + array[k] + ' from right side into index ' + k);
-            await sleep(getSpeed());
-          } else if (j > hi) {
-            array[k] = aux[i++];
-            render({ range: [lo, hi], swap: [k] }, []);
-            logStep('Take ' + array[k] + ' from left side into index ' + k);
-            await sleep(getSpeed());
-          } else {
-            render({ range: [lo, hi], compare: [k], pivot: [i <= mid ? i : lo, j <= hi ? j : hi] }, []);
-            logStep('Compare ' + aux[i] + ' (left) and ' + aux[j] + ' (right)');
-            await sleep(getSpeed());
-            const takeLeft = (compareValues(aux[i], aux[j], order) <= 0);
-            if (takeLeft) {
-              array[k] = aux[i++];
-              logStep('Place ' + array[k] + ' at index ' + k);
-            } else {
-              array[k] = aux[j++];
-              logStep('Place ' + array[k] + ' at index ' + k);
-            }
-            render({ range: [lo, hi], swap: [k] }, []);
-            await sleep(getSpeed());
-          }
-        }
-      }
-
-      async function sort(lo, hi) {
-        if (lo >= hi) return;
-        const mid = Math.floor((lo + hi) / 2);
-        render({ range: [lo, hi], pivot: [mid] }, []);
-        logStep('Split range [' + lo + '..' + hi + '] at middle index ' + mid);
-        await sleep(getSpeed());
-        await sort(lo, mid);
-        await sort(mid + 1, hi);
-        await merge(lo, mid, hi);
-        render({ range: [lo, hi] }, (lo === 0 && hi === n - 1) ? indicesRange(0, n - 1) : []);
-      }
-
-      await sort(0, n - 1);
-      render({}, indicesRange(0, n - 1));
+    if(r<sz){
+      draw({compare:[best,r],range:[0,sz-1]},rangeOf(sz,n-1));
+      log(arr[best]+' vs R'+arr[r]);
+      await wait(speed());
+      if(better(arr[r],arr[best])) best=r;
     }
-
-    async function quickSort(order, labelPrefix) {
-      const n = array.length;
-      const prefix = labelPrefix || 'Quick sort';
-
-      async function partition(lo, hi) {
-        const pivot = array[hi];
-        logStep(prefix + ': pivot is ' + pivot + ' (index ' + hi + ')');
-        render({ range: [lo, hi], pivot: [hi] }, []);
-        await sleep(getSpeed());
-        let i = lo;
-        for (let j = lo; j < hi; j++) {
-          render({ range: [lo, hi], pivot: [hi], compare: [j, i] }, []);
-          logStep('Compare ' + array[j] + ' with pivot ' + pivot);
-          await sleep(getSpeed());
-          const shouldGoLeft = order === 'asc' ? array[j] < pivot : array[j] > pivot;
-          if (shouldGoLeft) {
-            if (i !== j) {
-              logStep('Swap ' + array[i] + ' and ' + array[j] + ' (move value to the pivot side)');
-              [array[i], array[j]] = [array[j], array[i]];
-              render({ range: [lo, hi], pivot: [hi], swap: [i, j] }, []);
-              await sleep(getSpeed());
-            } else {
-              logStep(array[j] + ' is already on the correct side');
-            }
-            i++;
-          }
-        }
-        if (i !== hi) {
-          logStep('Place pivot ' + pivot + ' at index ' + i + ' (swap with ' + array[i] + ')');
-          const temp = array[i];
-          array[i] = array[hi];
-          array[hi] = temp;
-          render({ range: [lo, hi], swap: [i, hi], pivot: [i] }, []);
-          await sleep(getSpeed());
-        } else {
-          logStep('Pivot ' + pivot + ' stays at index ' + i);
-        }
-        return i;
-      }
-
-      async function sort(lo, hi, depth) {
-        if (lo >= hi) {
-          if (lo === hi) render({ pivot: [lo] }, []);
-          return;
-        }
-        render({ range: [lo, hi] }, []);
-        logStep(prefix + ': check range [' + lo + '..' + hi + ']');
-        await sleep(getSpeed());
-        const p = await partition(lo, hi);
-        render({ pivot: [p], range: [lo, hi] }, [p]);
-        await sort(lo, p - 1, depth + 1);
-        await sort(p + 1, hi, depth + 1);
-      }
-
-      await sort(0, n - 1, 1);
-      render({}, indicesRange(0, n - 1));
+    if(best!==root){
+      [arr[root],arr[best]]=[arr[best],arr[root]];
+      log('fix '+root+','+best);
+      draw({swap:[root,best],range:[0,sz-1]},rangeOf(sz,n-1));
+      await wait(speed());
+      await sink(sz,best);
     }
+  }
+  log('heap '+(ord==='asc'?'max':'min'));
+  for(var i=Math.floor(n/2)-1;i>=0;i--){ draw({pivot:[i]},[]); await wait(speed()); await sink(n,i); }
+  for(var end=n-1;end>0;end--){
+    var t=arr[0]; arr[0]=arr[end]; arr[end]=t;
+    log(arr[end]+' -> '+end);
+    draw({swap:[0,end]},rangeOf(end,n-1));
+    await wait(speed());
+    await sink(end,0);
+  }
+  draw({},rangeOf(0,n-1));
+}
 
-    async function heapSort(order) {
-      const n = array.length;
-
-      function isPreferred(childValue, parentValue) {
-        return order === 'asc' ? childValue > parentValue : childValue < parentValue;
+// 7. external - fake it with chunks
+async function external(ord){
+  var n=arr.length, cs=Math.min(chunkVal(),n), chunks=[], i, lo, hi;
+  chunkEl.value=cs;
+  for(i=0;i<n;i+=cs) chunks.push([i,Math.min(i+cs-1,n-1)]);
+  log('ext '+chunks.length+'x'+cs);
+  draw({range:[0,n-1]},[]); await wait(speed());
+  for(var c=0;c<chunks.length;c++){
+    lo=chunks[c][0]; hi=chunks[c][1];
+    log('c'+(c+1)+' '+lo+'..'+hi);
+    for(i=lo+1;i<=hi;i++){
+      var key=arr[i], j=i-1;
+      while(j>=lo && (ord==='asc'?arr[j]>key:arr[j]<key)){
+        arr[j+1]=arr[j]; j--;
+        draw({range:[lo,hi],swap:[j+1]},[]);
+        log('c'+(c+1)+' shift');
+        await wait(speed());
       }
-
-      async function heapify(size, root) {
-        let selected = root;
-        const left = 2 * root + 1;
-        const right = 2 * root + 2;
-
-        if (left < size) {
-          render({ compare: [selected, left], range: [0, size - 1] }, indicesRange(size, n - 1));
-          logStep('Compare parent ' + array[selected] + ' with left child ' + array[left]);
-          await sleep(getSpeed());
-          if (isPreferred(array[left], array[selected])) selected = left;
-        }
-
-        if (right < size) {
-          render({ compare: [selected, right], range: [0, size - 1] }, indicesRange(size, n - 1));
-          logStep('Compare current selected ' + array[selected] + ' with right child ' + array[right]);
-          await sleep(getSpeed());
-          if (isPreferred(array[right], array[selected])) selected = right;
-        }
-
-        if (selected !== root) {
-          logStep('Swap ' + array[root] + ' and ' + array[selected] + ' to fix heap property');
-          [array[root], array[selected]] = [array[selected], array[root]];
-          render({ swap: [root, selected], range: [0, size - 1] }, indicesRange(size, n - 1));
-          await sleep(getSpeed());
-          await heapify(size, selected);
-        }
-      }
-
-      logStep('Build heap (' + (order === 'asc' ? 'max-heap for ascending result' : 'min-heap for descending result') + ')');
-      for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
-        render({ pivot: [i], range: [0, n - 1] }, []);
-        await sleep(getSpeed());
-        await heapify(n, i);
-      }
-
-      for (let end = n - 1; end > 0; end--) {
-        logStep('Move heap root ' + array[0] + ' to final position index ' + end);
-        const temp = array[0];
-        array[0] = array[end];
-        array[end] = temp;
-        render({ swap: [0, end], range: [0, end] }, indicesRange(end, n - 1));
-        await sleep(getSpeed());
-        await heapify(end, 0);
-      }
-
-      render({}, indicesRange(0, n - 1));
+      arr[j+1]=key; draw({range:[lo,hi],swap:[j+1]},[]);
     }
-
-    async function externalSort(order) {
-      const n = array.length;
-      const chunkSize = Math.min(getChunkSize(), n);
-      chunkSizeEl.value = chunkSize;
-      const chunks = [];
-
-      for (let start = 0; start < n; start += chunkSize) {
-        chunks.push([start, Math.min(start + chunkSize - 1, n - 1)]);
-      }
-
-      logStep('External sort: split the array into ' + chunks.length + ' chunk(s), max size ' + chunkSize);
-      render({ range: [0, n - 1] }, []);
-      await sleep(getSpeed());
-
-      for (let c = 0; c < chunks.length; c++) {
-        const lo = chunks[c][0];
-        const hi = chunks[c][1];
-        logStep('Sort chunk ' + (c + 1) + ' in memory: [' + lo + '..' + hi + ']');
-
-        for (let i = lo + 1; i <= hi; i++) {
-          const key = array[i];
-          let j = i - 1;
-          render({ range: [lo, hi], pivot: [i] }, []);
-          logStep('Chunk ' + (c + 1) + ': pick ' + key + ' for insertion');
-          await sleep(getSpeed());
-          while (j >= lo && (order === 'asc' ? array[j] > key : array[j] < key)) {
-            render({ range: [lo, hi], compare: [j, j + 1], swap: [j + 1] }, []);
-            logStep('Chunk ' + (c + 1) + ': shift ' + array[j] + ' right');
-            array[j + 1] = array[j];
-            j--;
-            render({ range: [lo, hi], swap: [j + 1] }, []);
-            await sleep(getSpeed());
-          }
-          array[j + 1] = key;
-          render({ range: [lo, hi], swap: [j + 1] }, []);
-          logStep('Chunk ' + (c + 1) + ': place ' + key + ' at index ' + (j + 1));
-          await sleep(getSpeed());
-        }
-
-        render({ range: [lo, hi] }, indicesRange(lo, hi));
-        logStep('Chunk ' + (c + 1) + ' sorted: [' + array.slice(lo, hi + 1).join(', ') + ']');
-        await sleep(getSpeed());
-      }
-
-      let current = [];
-      for (let c = 0; c < chunks.length; c++) {
-        current.push([chunks[c][0], chunks[c][1]]);
-      }
-      while (current.length > 1) {
-        const next = [];
-        for (let i = 0; i < current.length; i += 2) {
-          if (i + 1 >= current.length) {
-            next.push(current[i]);
-            continue;
-          }
-          const a = current[i];
-          const b = current[i + 1];
-          const lo = a[0];
-          const mid = a[1];
-          const hi = b[1];
-          logStep('Merge sorted chunks [' + lo + '..' + mid + '] and [' + (mid + 1) + '..' + hi + ']');
-
-          const left = array.slice(lo, mid + 1);
-          const right = array.slice(mid + 1, hi + 1);
-          let li = 0;
-          let ri = 0;
-          for (let k = lo; k <= hi; k++) {
-            if (li >= left.length) {
-              array[k] = right[ri++];
-              render({ range: [lo, hi], swap: [k] }, []);
-              logStep('Write ' + array[k] + ' from right chunk to index ' + k);
-              await sleep(getSpeed());
-            } else if (ri >= right.length) {
-              array[k] = left[li++];
-              render({ range: [lo, hi], swap: [k] }, []);
-              logStep('Write ' + array[k] + ' from left chunk to index ' + k);
-              await sleep(getSpeed());
-            } else {
-              render({ range: [lo, hi], compare: [k] }, []);
-              logStep('Compare ' + left[li] + ' (left chunk) and ' + right[ri] + ' (right chunk)');
-              await sleep(getSpeed());
-              if (compareValues(left[li], right[ri], order) <= 0) {
-                array[k] = left[li++];
-              } else {
-                array[k] = right[ri++];
-              }
-              render({ range: [lo, hi], swap: [k] }, []);
-              logStep('Write ' + array[k] + ' to merged output index ' + k);
-              await sleep(getSpeed());
-            }
-          }
-          render({ range: [lo, hi] }, []);
-          next.push([lo, hi]);
-        }
-        current = next;
-      }
-
-      render({}, indicesRange(0, n - 1));
-    }
-
-    async function customSort(order) {
-      const n = array.length;
-      const aux = array.slice();
-      const rule = customRuleEl.value;
-      const modK = getModValue();
-
-      function keyLabel() {
-        if (rule === 'mod') return 'modulo (n % ' + modK + ')';
-        return rule;
-      }
-
-      logStep('Custom rule: ' + keyLabel() + ' (' + (order === 'asc' ? 'ascending' : 'descending') + '), tie-breaker: original value');
-
-      async function merge(lo, mid, hi) {
-        for (let k = lo; k <= hi; k++) aux[k] = array[k];
-        let i = lo;
-        let j = mid + 1;
-        logStep('Merge ranges [' + lo + '..' + mid + '] and [' + (mid + 1) + '..' + hi + '] by custom key');
-        for (let k = lo; k <= hi; k++) {
-          if (i > mid) {
-            array[k] = aux[j++];
-          } else if (j > hi) {
-            array[k] = aux[i++];
-          } else {
-            render({ range: [lo, hi], compare: [k], pivot: [i <= mid ? i : lo, j <= hi ? j : hi] }, []);
-            logStep('Compare ' + formatValueWithKey(aux[i]) + ' vs ' + formatValueWithKey(aux[j]));
-            await sleep(getSpeed());
-            if (compareByCustomRule(aux[i], aux[j], order) <= 0) {
-              array[k] = aux[i++];
-            } else {
-              array[k] = aux[j++];
-            }
-          }
-          render({ range: [lo, hi], swap: [k], pivot: [k] }, []);
-          logStep('Place ' + formatValueWithKey(array[k]) + ' at index ' + k);
-          await sleep(getSpeed());
-        }
-      }
-
-      async function sort(lo, hi) {
-        if (lo >= hi) return;
-        const mid = Math.floor((lo + hi) / 2);
-        render({ range: [lo, hi], pivot: [mid] }, []);
-        logStep('Split range [' + lo + '..' + hi + ']');
-        await sleep(getSpeed());
-        await sort(lo, mid);
-        await sort(mid + 1, hi);
-        await merge(lo, mid, hi);
-      }
-
-      await sort(0, n - 1);
-      render({}, indicesRange(0, n - 1));
-    }
-
-    async function comparisonBasedSort(order) {
-      const n = array.length;
-      const aux = array.slice();
-      logStep('Comparison-based sort: values are ordered using compare(a, b). This demo uses merge sort.');
-
-      async function merge(lo, mid, hi) {
-        for (let k = lo; k <= hi; k++) aux[k] = array[k];
-        let i = lo;
-        let j = mid + 1;
-        for (let k = lo; k <= hi; k++) {
-          if (i > mid) {
-            array[k] = aux[j++];
-            render({ range: [lo, hi], swap: [k] }, []);
-            await sleep(getSpeed());
-            continue;
-          }
-          if (j > hi) {
-            array[k] = aux[i++];
-            render({ range: [lo, hi], swap: [k] }, []);
-            await sleep(getSpeed());
-            continue;
-          }
-          render({ range: [lo, hi], compare: [k], pivot: [i <= mid ? i : lo, j <= hi ? j : hi] }, []);
-          logStep('Comparator check: ' + aux[i] + ' vs ' + aux[j]);
-          await sleep(getSpeed());
-          if (compareValues(aux[i], aux[j], order) <= 0) {
-            array[k] = aux[i++];
-          } else {
-            array[k] = aux[j++];
-          }
-          render({ range: [lo, hi], swap: [k] }, []);
-          await sleep(getSpeed());
-        }
-      }
-
-      async function sort(lo, hi) {
-        if (lo >= hi) return;
-        const mid = Math.floor((lo + hi) / 2);
-        await sort(lo, mid);
-        await sort(mid + 1, hi);
-        await merge(lo, mid, hi);
-      }
-
-      await sort(0, n - 1);
-      render({}, indicesRange(0, n - 1));
-    }
-
-    async function inPlaceSort(order) {
-      logStep('In-place sort: the array is sorted in place. This demo uses quick sort.');
-      await quickSort(order, 'In-place quick sort');
-    }
-
-    async function startSort() {
-      if (sorting) return;
-      getSizeValue();
-      getSpeed();
-      getModValue();
-      getChunkSize();
-
-      const manualRaw = fixArabicNumbers(manualEl.value).trim();
-      if (manualRaw) {
-        const parsed = parseManualInput(manualRaw);
-        if (parsed.error || parsed.empty || parsed.values.length < 2 || parsed.values.length > 30) {
-          generateArray();
-          if (array.length < 2) return;
-        } else {
-          let same = array.length === parsed.values.length;
-          for (let i = 0; same && i < parsed.values.length; i++) {
-            if (array[i] !== parsed.values[i]) same = false;
-          }
-          if (!same) generateArray();
-          if (array.length < 2) return;
-        }
-      } else if (array.length < 2) {
-        generateArray();
-      }
-
-      if (array.length < 2) {
-        showError('No valid array to sort.');
-        return;
-      }
-
-      const order = orderEl.value;
-      const algo = algoEl.value;
-      const algoLabel = algoEl.options[algoEl.selectedIndex].text;
-
-      sorting = true;
-      toggleInputs(true);
-      clearSteps();
-      setStatus('Sorting...', 'running');
-      logStep('Started: ' + algoLabel + ' (' + (order === 'asc' ? 'ascending' : 'descending') + ')');
-
-      try {
-        if (algo === 'bubble') await bubbleSort(order);
-        else if (algo === 'selection') await selectionSort(order);
-        else if (algo === 'insertion') await insertionSort(order);
-        else if (algo === 'merge') await mergeSort(order);
-        else if (algo === 'quick') await quickSort(order);
-        else if (algo === 'heap') await heapSort(order);
-        else if (algo === 'external') await externalSort(order);
-        else if (algo === 'custom') await customSort(order);
-        else if (algo === 'comparison') await comparisonBasedSort(order);
-        else if (algo === 'inplace') await inPlaceSort(order);
+    draw({range:[lo,hi]},rangeOf(lo,hi)); await wait(speed());
+  }
+  var cur=[];
+  for(c=0;c<chunks.length;c++) cur.push([chunks[c][0],chunks[c][1]]);
+  while(cur.length>1){
+    var nxt=[];
+    for(i=0;i<cur.length;i+=2){
+      if(i+1>=cur.length){ nxt.push(cur[i]); continue; }
+      var a=cur[i], b=cur[i+1], L=arr.slice(a[0],a[1]+1), R=arr.slice(a[1]+1,b[1]+1);
+      var li=0, ri=0;
+      log('m '+a[0]+'..'+a[1]+' + '+(a[1]+1)+'..'+b[1]);
+      for(var k=a[0];k<=b[1];k++){
+        if(li>=L.length) arr[k]=R[ri++];
+        else if(ri>=R.length) arr[k]=L[li++];
         else {
-          throw new Error('Unknown algorithm: ' + algo);
+          draw({range:[a[0],b[1]]},[]);
+          if(cmp(L[li],R[ri],ord)<=0) arr[k]=L[li++]; else arr[k]=R[ri++];
         }
-
-        setStatus('Sorting complete', 'done');
-        logStep('Final result: [' + array.join(', ') + ']');
-      } catch (err) {
-        console.error(err);
-        setStatus('An error occurred while sorting', 'error');
-        logStep('Error: ' + (err && err.message ? err.message : 'Unknown error'));
-      } finally {
-        sorting = false;
-        toggleInputs(false);
+        draw({range:[a[0],b[1]],swap:[k]},[]);
+        await wait(speed());
       }
+      nxt.push([a[0],b[1]]);
     }
+    cur=nxt;
+  }
+  draw({},rangeOf(0,n-1));
+}
 
-    generateBtn.addEventListener('click', generateArray);
-    startBtn.addEventListener('click', startSort);
-    algoEl.addEventListener('change', function () {
-      updateAlgoUI();
-      render();
-    });
-    customRuleEl.addEventListener('change', function () {
-      updateAlgoUI();
-      render();
-    });
-    customModEl.addEventListener('change', function () {
-      if (customRuleEl.value === 'mod') {
-        getModValue();
-        render();
+// 8. custom key (rule from select)
+async function custom(ord){
+  var n=arr.length, buf=arr.slice();
+  function keyStr(v){ return v+' k='+keyOf(v); }
+  log('custom '+ruleEl.value+' '+(ord==='asc'?'up':'down'));
+  async function merge(lo,mid,hi){
+    var k,i=lo,j=mid+1;
+    for(k=lo;k<=hi;k++) buf[k]=arr[k];
+    for(k=lo;k<=hi;k++){
+      if(i>mid) arr[k]=buf[j++];
+      else if(j>hi) arr[k]=buf[i++];
+      else {
+        draw({range:[lo,hi],compare:[k]},[]);
+        log(keyStr(buf[i])+' vs '+keyStr(buf[j]));
+        await wait(speed());
+        var ka=keyOf(buf[i]), kb=keyOf(buf[j]);
+        if(ka!==kb){ if(cmp(ka,kb,ord)<=0) arr[k]=buf[i++]; else arr[k]=buf[j++]; }
+        else { if(cmp(buf[i],buf[j],ord)<=0) arr[k]=buf[i++]; else arr[k]=buf[j++]; }
       }
-    });
-    chunkSizeEl.addEventListener('change', function () {
-      getChunkSize();
-    });
-
-    const numInputs = [sizeEl, speedEl, customModEl, chunkSizeEl];
-    for (let i = 0; i < numInputs.length; i++) {
-      numInputs[i].addEventListener('blur', function () {
-        if (this === sizeEl) getSizeValue();
-        else if (this === speedEl) getSpeed();
-        else if (this === customModEl) getModValue();
-        else if (this === chunkSizeEl) getChunkSize();
-      });
+      draw({range:[lo,hi],swap:[k]},[]);
     }
+  }
+  async function split(lo,hi){
+    if(lo>=hi) return;
+    var mid=Math.floor((lo+hi)/2);
+    await split(lo,mid); await split(mid+1,hi);
+    await merge(lo,mid,hi);
+  }
+  await split(0,n-1);
+  draw({},rangeOf(0,n-1));
+}
 
-    updateAlgoUI();
-    clearSteps();
-    generateArray();
-  </script>
+// 9. comparison-based demo
+async function compDemo(ord){
+  var n=arr.length, buf=arr.slice();
+  log('cmp demo');
+  async function merge(lo,mid,hi){
+    var k,i=lo,j=mid+1;
+    for(k=lo;k<=hi;k++) buf[k]=arr[k];
+    for(k=lo;k<=hi;k++){
+      if(i>mid) arr[k]=buf[j++];
+      else if(j>hi) arr[k]=buf[i++];
+      else {
+        log(buf[i]+' ? '+buf[j]);
+        if(cmp(buf[i],buf[j],ord)<=0) arr[k]=buf[i++]; else arr[k]=buf[j++];
+      }
+      draw({range:[lo,hi],swap:[k]},[]);
+      await wait(speed());
+    }
+  }
+  async function split(lo,hi){
+    if(lo>=hi) return;
+    var mid=Math.floor((lo+hi)/2);
+    await split(lo,mid); await split(mid+1,hi);
+    await merge(lo,mid,hi);
+  }
+  await split(0,n-1);
+  draw({},rangeOf(0,n-1));
+}
+
+async function start(){
+  if(running) return;
+  sizeVal(); speed(); modVal(); chunkVal();
+  var raw=fixDigits(manualEl.value).trim();
+  if(raw){
+    var v=readList(raw);
+    if(!v || v.length<2 || v.length>30){ makeArray(); }
+    else {
+      var same=arr.length===v.length, i;
+      for(i=0;same&&i<v.length;i++) if(arr[i]!==v[i]) same=false;
+      if(!same) makeArray();
+    }
+  } else if(arr.length<2) makeArray();
+  if(arr.length<2){ err('no array to sort'); return; }
+
+  var ord=orderEl.value, algo=algoEl.value;
+  running=true; lockButtons(true); clearLog();
+  status('Sorting...','running');
+  log('go '+algo+' '+(ord==='asc'?'asc':'desc'));
+  try{
+    if(algo==='bubble') await bubble(ord);
+    else if(algo==='selection') await selection(ord);
+    else if(algo==='insertion') await insertion(ord);
+    else if(algo==='merge') await mergeSort(ord);
+    else if(algo==='quick') await quick(ord);
+    else if(algo==='heap') await heapSort(ord);
+    else if(algo==='external') await external(ord);
+    else if(algo==='custom') await custom(ord);
+    else if(algo==='comparison') await compDemo(ord);
+    else if(algo==='inplace'){ log('in-place quick'); await quick(ord,'in-place'); }
+    status('Sorting complete','done');
+    log('=> ['+arr.join(', ')+']');
+  }catch(e){
+    console.error(e); status('error while sorting','error');
+    log('err: '+e.message);
+  }finally{
+    running=false; lockButtons(false);
+  }
+}
+
+genBtn.addEventListener('click',makeArray);
+startBtn.addEventListener('click',start);
+algoEl.addEventListener('change',function(){ showInfo(); draw(); });
+ruleEl.addEventListener('change',function(){ showInfo(); draw(); });
+var nums=[sizeEl,speedEl,modEl,chunkEl];
+for(var q=0;q<nums.length;q++){
+  nums[q].addEventListener('blur',function(){
+    if(this===sizeEl) sizeVal();
+    else if(this===speedEl) speed();
+    else if(this===modEl) modVal();
+    else chunkVal();
+  });
+}
+showInfo(); clearLog(); makeArray();
+</script>
 </body>
 </html>
