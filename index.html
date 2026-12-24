@@ -346,6 +346,68 @@
     #steps::-webkit-scrollbar-thumb { background: #475569; border-radius: 999px; border: 2px solid #162033; }
     #steps::-webkit-scrollbar-thumb:hover { background: #64748B; }
 
+    .index-readout {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #0F172A;
+      border: 1px solid #26334A;
+      border-radius: 8px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #162033;
+      border: 1px solid #334155;
+      color: #CBD5E1;
+    }
+    .chip b {
+      color: #7DD3FC;
+      font-weight: 700;
+    }
+    .chip.action b { color: #F59E0B; }
+    .chip.action { flex: 1 1 180px; border-radius: 8px; }
+    .chip.action span { color: #E2E8F0; font-weight: 600; }
+
+    .bar-foot {
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .bar-pos {
+      font-size: 10px;
+      color: #94A3B8;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-role {
+      font-size: 10px;
+      font-weight: 700;
+      color: #0F172A;
+      background: #7DD3FC;
+      border-radius: 3px;
+      padding: 0 3px;
+      line-height: 1.4;
+    }
+    .bar-role.role-j { background: #F59E0B; }
+    .bar-role.role-pivot { background: #A78BFA; }
+    .bar.is-i { box-shadow: inset 0 0 0 2px #7DD3FC; }
+    .bar.is-j { box-shadow: inset 0 0 0 2px #F59E0B; }
+    .bar.is-i.is-j { box-shadow: inset 0 0 0 2px #F8FAFC; }
+
     .hidden { display: none !important; }
 
     @media (max-width: 1020px) {
@@ -441,6 +503,12 @@
         <p class="viz-title">Visual array</p>
         <p class="viz-meta" id="vizMeta">0 items</p>
       </div>
+      <div class="index-readout" aria-label="Loop variables">
+        <span class="chip"><b>i</b> <span id="idxI">—</span></span>
+        <span class="chip"><b>j</b> <span id="idxJ">—</span></span>
+        <span class="chip"><b>pivot</b> <span id="idxPivot">—</span></span>
+        <span class="chip action"><b>step</b> <span id="idxAction">Ready</span></span>
+      </div>
       <div class="bars" id="bars"></div>
     </section>
 
@@ -467,6 +535,7 @@
   <script>
     let array = [];
     let sorting = false;
+    let currentTracker = {};
 
     const sizeEl = document.getElementById('size');
     const manualEl = document.getElementById('manual');
@@ -482,6 +551,10 @@
     const statusEl = document.getElementById('status');
     const statusDotEl = document.getElementById('statusDot');
     const vizMetaEl = document.getElementById('vizMeta');
+    const idxIEl = document.getElementById('idxI');
+    const idxJEl = document.getElementById('idxJ');
+    const idxPivotEl = document.getElementById('idxPivot');
+    const idxActionEl = document.getElementById('idxAction');
     const algoInfoEl = document.getElementById('algoInfo');
     const generateBtn = document.getElementById('generate');
     const startBtn = document.getElementById('start');
@@ -530,6 +603,23 @@
     function clearSteps() {
       stepsEl.innerHTML = '';
       updateStepsMeta();
+    }
+
+    function formatIndex(idx) {
+      if (idx === null || idx === undefined || idx < 0 || idx >= array.length) return '—';
+      return '[' + idx + '] = ' + array[idx];
+    }
+
+    function setTracker(info) {
+      currentTracker = info || {};
+      updateIndexReadout();
+    }
+
+    function updateIndexReadout() {
+      idxIEl.textContent = formatIndex(currentTracker.i);
+      idxJEl.textContent = formatIndex(currentTracker.j);
+      idxPivotEl.textContent = formatIndex(currentTracker.pivot);
+      idxActionEl.textContent = currentTracker.action || 'Ready';
     }
 
     function normalizeDigits(str) {
@@ -600,17 +690,38 @@
         if (active.swap && active.swap.includes(i)) bar.classList.add('swap');
         if (active.pivot && active.pivot.includes(i)) bar.classList.add('pivot');
         if (sorted.includes(i)) bar.classList.add('sorted');
+        if (active.i === i) bar.classList.add('is-i');
+        if (active.j === i) bar.classList.add('is-j');
 
         const label = document.createElement('span');
         label.textContent = value;
         bar.appendChild(label);
 
-        bar.title = String(value);
+        const foot = document.createElement('div');
+        foot.className = 'bar-foot';
+        const pos = document.createElement('span');
+        pos.className = 'bar-pos';
+        pos.textContent = '[' + i + ']';
+        foot.appendChild(pos);
+        const roles = [];
+        if (active.i === i) roles.push({ text: 'i', cls: '' });
+        if (active.j === i) roles.push({ text: 'j', cls: ' role-j' });
+        if (active.pivot && active.pivot.includes(i)) roles.push({ text: 'P', cls: ' role-pivot' });
+        roles.forEach(function (r) {
+          const tag = document.createElement('span');
+          tag.className = 'bar-role' + r.cls;
+          tag.textContent = r.text;
+          foot.appendChild(tag);
+        });
+        bar.appendChild(foot);
+
+        bar.title = '[' + i + '] = ' + value;
         barsEl.appendChild(bar);
       });
 
       arrayTextEl.textContent = '[' + array.join(', ') + ']';
       vizMetaEl.textContent = array.length + (array.length === 1 ? ' item' : ' items');
+      updateIndexReadout();
     }
     function showError(message) {
       setStatus(message, 'error');
@@ -666,6 +777,7 @@
 
       clearSteps();
       setStatus('Ready', '');
+      setTracker({ action: 'Ready' });
       render();
       updateAlgoUI();
       logStep('Array ready: [' + array.join(', ') + ']');
@@ -679,23 +791,30 @@
       const n = array.length;
       const sorted = [];
       for (let i = 0; i < n - 1; i++) {
+        setTracker({ i: i, action: 'Pass i = ' + i + ': scan j = 0 .. ' + (n - i - 2) });
+        render({ i: i }, sorted);
+        await sleep(getSpeed());
         for (let j = 0; j < n - i - 1; j++) {
-          render({ compare: [j, j + 1] }, sorted);
-          logStep('Compare ' + array[j] + ' and ' + array[j + 1]);
+          setTracker({ i: i, j: j, action: 'Compare [' + j + '] and [' + (j + 1) + ']' });
+          render({ compare: [j, j + 1], i: i, j: j }, sorted);
+          logStep('i=' + i + ', j=' + j + ': compare [' + j + ']=' + array[j] + ' and [' + (j + 1) + ']=' + array[j + 1]);
           await sleep(getSpeed());
           if (shouldSwapValues(array[j], array[j + 1], order)) {
-            logStep('Swap ' + array[j] + ' and ' + array[j + 1]);
+            setTracker({ i: i, j: j, action: 'Swap [' + j + '] and [' + (j + 1) + ']' });
+            logStep('i=' + i + ', j=' + j + ': swap ' + array[j] + ' and ' + array[j + 1]);
             const temp = array[j];
             array[j] = array[j + 1];
             array[j + 1] = temp;
-            render({ swap: [j, j + 1] }, sorted);
+            render({ swap: [j, j + 1], i: i, j: j }, sorted);
             await sleep(getSpeed());
           }
         }
         sorted.unshift(n - i - 1);
-        render({}, sorted);
+        setTracker({ i: i, action: 'Pass ' + i + ' done: [' + (n - i - 1) + '] is final' });
+        render({ i: i }, sorted);
       }
       if (n > 0) sorted.unshift(0);
+      setTracker({ action: 'Done' });
       render({}, Array.from({ length: n }, function (_, i) { return i; }));
     }
 
@@ -711,57 +830,73 @@
 
       async function partition(lo, hi) {
         const pivot = array[hi];
-        logStep(prefix + ': pivot is ' + pivot + ' (index ' + hi + ')');
-        render({ range: [lo, hi], pivot: [hi] }, []);
-        await sleep(getSpeed());
         let i = lo;
+        setTracker({ i: i, j: lo, pivot: hi, action: 'Pivot = [' + hi + ']=' + pivot + ', start i=j=' + lo });
+        logStep(prefix + ': pivot is [' + hi + ']=' + pivot + ', start i=' + i + ', j=' + lo);
+        render({ range: [lo, hi], pivot: [hi], i: i, j: lo }, []);
+        await sleep(getSpeed());
         for (let j = lo; j < hi; j++) {
-          render({ range: [lo, hi], pivot: [hi], compare: [j, i] }, []);
-          logStep('Compare ' + array[j] + ' with pivot ' + pivot);
+          setTracker({ i: i, j: j, pivot: hi, action: 'Compare [' + j + '] with pivot [' + hi + ']' });
+          render({ range: [lo, hi], pivot: [hi], compare: [j, i], i: i, j: j }, []);
+          logStep('i=' + i + ', j=' + j + ': compare [' + j + ']=' + array[j] + ' with pivot ' + pivot);
           await sleep(getSpeed());
           const shouldGoLeft = order === 'asc' ? array[j] < pivot : array[j] > pivot;
           if (shouldGoLeft) {
             if (i !== j) {
-              logStep('Swap ' + array[i] + ' and ' + array[j] + ' (move value to the pivot side)');
+              setTracker({ i: i, j: j, pivot: hi, action: 'Swap [' + i + '] and [' + j + '], then i++' });
+              logStep('i=' + i + ', j=' + j + ': swap [' + i + ']=' + array[i] + ' and [' + j + ']=' + array[j] + ', then i++');
               const temp = array[i];
               array[i] = array[j];
               array[j] = temp;
-              render({ range: [lo, hi], pivot: [hi], swap: [i, j] }, []);
+              render({ range: [lo, hi], pivot: [hi], swap: [i, j], i: i, j: j }, []);
               await sleep(getSpeed());
             } else {
-              logStep(array[j] + ' is already on the correct side');
+              setTracker({ i: i, j: j, pivot: hi, action: '[' + j + '] already on left side, then i++' });
+              logStep('i=' + i + ', j=' + j + ': ' + array[j] + ' is already on the correct side, then i++');
             }
             i++;
+            setTracker({ i: i, j: j, pivot: hi, action: 'i is now ' + i });
+            render({ range: [lo, hi], pivot: [hi], i: i, j: j }, []);
           }
         }
         if (i !== hi) {
-          logStep('Place pivot ' + pivot + ' at index ' + i + ' (swap with ' + array[i] + ')');
+          setTracker({ i: i, j: hi, pivot: hi, action: 'Place pivot at i = ' + i });
+          logStep('Place pivot ' + pivot + ' at i=' + i + ' (swap with [' + i + ']=' + array[i] + ')');
           const temp = array[i];
           array[i] = array[hi];
           array[hi] = temp;
-          render({ range: [lo, hi], swap: [i, hi], pivot: [i] }, []);
+          render({ range: [lo, hi], swap: [i, hi], pivot: [i], i: i, j: hi }, []);
           await sleep(getSpeed());
         } else {
-          logStep('Pivot ' + pivot + ' is already in its final partition position');
+          setTracker({ i: i, j: hi, pivot: i, action: 'Pivot already at i = ' + i });
+          logStep('Pivot ' + pivot + ' is already at final position i=' + i);
+          render({ range: [lo, hi], pivot: [i], i: i, j: hi }, [i]);
+          await sleep(getSpeed());
         }
         return i;
       }
 
       async function sort(lo, hi, depth) {
         if (lo >= hi) {
-          if (lo === hi) render({ pivot: [lo] }, []);
+          if (lo === hi) {
+            setTracker({ i: lo, pivot: lo, action: '[' + lo + '] is single and sorted' });
+            render({ pivot: [lo], i: lo }, []);
+          }
           return;
         }
-        render({ range: [lo, hi] }, []);
-        logStep(prefix + ': check range [' + lo + '..' + hi + ']');
+        setTracker({ i: lo, j: lo, action: 'Check range [' + lo + '..' + hi + ']' });
+        render({ range: [lo, hi], i: lo, j: lo }, []);
+        logStep(prefix + ': check range [' + lo + '..' + hi + '], start i=' + lo);
         await sleep(getSpeed());
         const p = await partition(lo, hi);
-        render({ pivot: [p], range: [lo, hi] }, [p]);
+        setTracker({ i: p, pivot: p, action: 'Pivot [' + p + '] is final' });
+        render({ pivot: [p], range: [lo, hi], i: p }, [p]);
         await sort(lo, p - 1, depth + 1);
         await sort(p + 1, hi, depth + 1);
       }
 
       await sort(0, n - 1, 1);
+      setTracker({ action: 'Done' });
       render({}, indicesRange(0, n - 1));
     }
 
@@ -798,6 +933,7 @@
       sorting = true;
       setControlsDisabled(true);
       clearSteps();
+      setTracker({ action: 'Sorting...' });
       setStatus('Sorting...', 'running');
       logStep('Started: ' + algoLabel + ' (' + (order === 'asc' ? 'ascending' : 'descending') + ')');
 
