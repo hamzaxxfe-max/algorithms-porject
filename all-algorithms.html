@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
@@ -31,7 +31,7 @@ input,select{
 input::placeholder{color:#68758a}
 input:hover,select:hover{border-color:#4a566a}
 input:focus,select:focus,button:focus{outline:2px solid #2998e0;outline-offset:2px}
-.manual-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(180px,.7fr) minmax(160px,.5fr) minmax(160px,.5fr);gap:14px;align-items:end}
+.manual-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(180px,.7fr) minmax(160px,.5fr);gap:14px;align-items:end}
 .hint{color:#909bab;font-size:12px;margin-top:7px;min-height:1.2em}
 button{width:100%;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:10px;font-size:14px;cursor:pointer;font-weight:700;font-family:inherit}
 button:active{transform:translateY(1px)}
@@ -58,8 +58,21 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .viz-header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;padding:0 2px;flex-wrap:wrap}
 .viz-title{font-size:14px;font-weight:700;color:#dde4ee;margin:0}
 .viz-meta{font-size:12px;color:#909bab}
-.bars{height:300px;display:flex;align-items:flex-end;gap:6px;padding:28px 14px 12px;background:#131a29;border-radius:10px;overflow:hidden;border:1px solid #2a3648;position:relative}
+/* i / j live readout */
+.ij-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:#111622;border:1px solid #263146;border-radius:8px;font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:#17202f;border:1px solid #313b4d;color:#c6d0dc}
+.chip b{color:#6ec4ee}
+.chip.chip-j b{color:#e8960c}
+.chip.chip-what{flex:1 1 260px;border-radius:8px;color:#f3f6fa}
+.chip.chip-what b{color:#e8960c}
+.bars{height:300px;display:flex;align-items:flex-end;gap:6px;padding:28px 14px 22px;background:#131a29;border-radius:10px;overflow:hidden;border:1px solid #2a3648;position:relative}
 .bar{flex:1;background:#68758a;border-radius:8px 8px 2px 2px;position:relative;min-width:10px;transition:height .2s,background-color .2s}
+.bar.is-i{box-shadow:inset 0 0 0 2px #2998e0}
+.bar.is-j{box-shadow:inset 0 0 0 2px #e8960c}
+.bar.is-i.is-j{box-shadow:inset 0 0 0 2px #f3f6fa}
+.bar-foot{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);display:flex;gap:3px;white-space:nowrap;pointer-events:none}
+.bar-tag{font-size:10px;font-weight:700;line-height:1.4;padding:0 3px;border-radius:3px;background:#2998e0;color:#101722}
+.bar-tag.tag-j{background:#e8960c}
 .bar span{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:11px;color:#c6d0dc;white-space:nowrap}
 .bar.compare{background:#e8960c} .bar.swap{background:#e93b5a}
 .bar.sorted{background:#1fbb58} .bar.pivot{background:#a17cf0} .bar.range{background:#2998e0}
@@ -72,9 +85,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 #arrayText{color:#dde4ee;word-break:break-word;font-size:14px;line-height:1.8;background:#111622;border:1px solid #263146;border-radius:8px;padding:12px;min-height:52px}
 .algo-info{margin-top:12px;padding:12px;background:#111622;border:1px solid #263146;border-radius:8px;color:#c6d0dc;font-size:13px;line-height:1.7}
 .algo-info strong{color:#f3f6fa}
-.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:99px;font-size:11px;border:1px solid #313b4d;color:#c6d0dc;background:#17202f}
-.badge.accent{border-color:rgba(41,152,224,.35);color:#6ec4ee;background:rgba(41,152,224,.08)}
+.ij-help{margin-top:10px;padding-top:9px;border-top:1px solid #263146;color:#c6d0dc}
+.ij-help b{color:#6ec4ee}
 #steps{max-height:280px;overflow:auto;font-size:13px;line-height:1.8;margin:0;padding-left:20px;padding-right:4px;color:#d9e1ed}
 #steps li{margin-bottom:4px}
 .steps-empty{color:#909bab;font-size:13px;padding:10px 0}
@@ -114,10 +126,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <option value="merge">Merge Sort</option>
       <option value="quick">Quick Sort</option>
       <option value="heap">Heap Sort</option>
-      <option value="external">External Sorting</option>
-      <option value="custom">Custom Sorting</option>
-      <option value="comparison">Comparison-based Sorting</option>
-      <option value="inplace">In-place Sorting</option>
     </select>
    </div>
    <div class="field">
@@ -138,27 +146,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <input id="manual" type="text" placeholder="Example: 5, 3, 8, 1, 2" autocomplete="off">
     <div class="hint" id="mainHint">leave blank for random numbers</div>
    </div>
-   <!-- these 3 stay hidden till you pick custom or external, js turns them on -->
-   <div class="field" id="ruleBox" style="display:none;"><label for="customRule">key rule</label>
-    <select id="customRule">
-     <option value="absolute">abs value</option>
-     <option value="digitsum">Digit sum</option>
-     <option value="lastdigit">Last digit</option>
-     <option value="parity">even/odd then value</option>
-     <option value="mod">n % k</option>
-     <option value="length">digit count</option>
-    </select>
-   </div>
-   <div class="field" id="modBox" style="display:none;"><label for="modK">mod k</label>
-    <input id="modK" type="text" value="3" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off">
-   </div>
-   <div class="field" id="chunkBox" style="display:none;"><label for="chunk">chunk size</label>
-    <input id="chunk" type="text" value="3" inputmode="numeric" pattern="[0-9]*" lang="en-US" dir="ltr" autocomplete="off">
-   </div>
    <div><button id="generate" class="btn-generate" type="button">Generate Array</button></div>
    <div><button id="start" class="btn-primary" type="button">Start Sorting</button></div>
   </div>
-  <div class="hint" id="modeHint"></div>
  </section>
 
  <div class="status-bar">
@@ -175,6 +165,12 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
  <section class="box viz">
   <div class="viz-header"><p class="viz-title">bars</p><p class="viz-meta" id="vizMeta">0 items</p></div>
+  <!-- live i / j explanation -->
+  <div class="ij-row">
+   <span class="chip"><b>i</b> <span id="ijI">—</span></span>
+   <span class="chip chip-j"><b>j</b> <span id="ijJ">—</span></span>
+   <span class="chip chip-what"><b>what:</b> <span id="ijWhat">Ready</span></span>
+  </div>
   <div class="bars" id="bars"></div>
  </section>
 
@@ -204,8 +200,8 @@ var barsEl=$('bars'), stepsEl=$('steps');
 var stepsCnt=$('stepsCount'), stepsEmpty=$('stepsEmpty'), arrTxt=$('arrayText');
 var statusEl=$('status'), statusDot=$('statusDot'), vizMeta=$('vizMeta');
 var infoEl=$('algoInfo'), genBtn=$('generate'), startBtn=$('start');
-var ruleEl=$('customRule'), modEl=$('modK'), chunkEl=$('chunk'), modeHint=$('modeHint');
-// old idea: used to store notes in a big object, meh
+var ijIEl=$('ijI'), ijJEl=$('ijJ'), ijWhatEl=$('ijWhat');
+// what i and j mean in each algorithm, shown under the array
 function wait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
 function status(txt, cls){ statusEl.textContent='Status: '+txt; statusDot.className='dot'+(cls?' '+cls:''); }
 function log(txt){
@@ -233,12 +229,18 @@ function getNum(el, def, lo, hi){
 }
 function speed(){ return getNum(speedEl,400,50,2000); }
 function sizeVal(){ return getNum(sizeEl,10,2,30); }
-function modVal(){ return getNum(modEl,3,2,20); }
-function chunkVal(){ return getNum(chunkEl,3,2,Math.min(10,Math.max(2,arr.length||sizeVal()))); }
 function lockButtons(off){
-  var l=[genBtn,startBtn,sizeEl,manualEl,algoEl,orderEl,speedEl,ruleEl,modEl,chunkEl];
+  var l=[genBtn,startBtn,sizeEl,manualEl,algoEl,orderEl,speedEl];
   for(var i=0;i<l.length;i++) l[i].disabled=off;
 }
+var IJ_HELP={
+  bubble:'i = current pass (tells how many biggest values are already fixed). j = left bar of the adjacent pair being compared and maybe swapped.',
+  selection:'i = the slot we are filling right now. j = candidate that scans the rest to find the best value for that slot.',
+  insertion:'i = index of the key we just picked from the unsorted part. j = walks left over the sorted part to open a spot for the key.',
+  merge:'i = pointer inside the left half. j = pointer inside the right half. Whichever is smaller gets written at position k.',
+  quick:'i = border between the left side and the right side around the pivot. j = scanner checking each value against the pivot.',
+  heap:'i = parent (or root) we are fixing. j = child picked to compare/swap with i while sinking down the heap.'
+};
 function showInfo(){
   var k=algoEl.value, d='';
   if(k==='bubble') d='swap neighbors';
@@ -246,18 +248,18 @@ function showInfo(){
   else if(k==='insertion') d='slide right, drop key';
   else if(k==='merge') d='split + merge';
   else if(k==='quick') d='pivot split';
-  else if(k==='heap') d='heapify';
-  else if(k==='external') d='chunks';
-  else if(k==='custom') d='by key';
-  else if(k==='comparison') d='cmp demo';
-  else d='in-place quick';
-  infoEl.innerHTML='<strong>'+algoEl.options[algoEl.selectedIndex].text+':</strong> '+d;
-  $('ruleBox').style.display = k==='custom' ? '' : 'none';
-  $('modBox').style.display = (k==='custom' && ruleEl.value==='mod') ? '' : 'none';
-  $('chunkBox').style.display = k==='external' ? '' : 'none';
-  if(k==='custom') modeHint.textContent='key first, value breaks tie';
-  else if(k==='external') modeHint.textContent='chunks then merge';
-  else modeHint.textContent='';
+  else d='heapify';
+  infoEl.innerHTML='<strong>'+algoEl.options[algoEl.selectedIndex].text+':</strong> '+d+
+    '<div class="ij-help"><b>i / j:</b> '+IJ_HELP[k]+'</div>';
+}
+function fmtIdx(idx){
+  if(idx===null || idx===undefined || idx<0 || idx>=arr.length) return '—';
+  return '['+idx+'] = '+arr[idx];
+}
+function setIJ(i, j, what){
+  ijIEl.textContent=fmtIdx(i);
+  ijJEl.textContent=fmtIdx(j);
+  ijWhatEl.textContent=what || 'Ready';
 }
 
 function draw(hl, done){
@@ -276,12 +278,21 @@ function draw(hl, done){
     if(hl.swap && hl.swap.indexOf(i)>=0) bar.classList.add('swap');
     if(hl.pivot && hl.pivot.indexOf(i)>=0) bar.classList.add('pivot');
     if(done.indexOf(i)>=0) bar.classList.add('sorted');
+    if(hl.i===i) bar.classList.add('is-i');
+    if(hl.j===i) bar.classList.add('is-j');
     var s=document.createElement('span'); s.textContent=v; bar.appendChild(s);
-    bar.title = algoEl.value==='custom' ? (v+' | key='+keyOf(v)) : String(v);
+    if(hl.i===i || hl.j===i){
+      var foot=document.createElement('div'); foot.className='bar-foot';
+      if(hl.i===i){ var ti=document.createElement('span'); ti.className='bar-tag'; ti.textContent='i'; foot.appendChild(ti); }
+      if(hl.j===i){ var tj=document.createElement('span'); tj.className='bar-tag tag-j'; tj.textContent='j'; foot.appendChild(tj); }
+      bar.appendChild(foot);
+    }
+    bar.title='['+i+'] = '+v;
     barsEl.appendChild(bar);
   }
   arrTxt.textContent='['+arr.join(', ')+']';
   vizMeta.textContent=arr.length+' items';
+  setIJ(hl.i, hl.j, hl.what);
 }
 
 function err(msg){ status(msg,'error'); log('! '+msg); alert(msg); }
@@ -301,7 +312,7 @@ function readList(t){
 function makeArray(){
   if(running) return;
   var raw=manualEl.value, vals=readList(raw);
-  sizeVal(); speed(); modVal(); chunkVal();
+  sizeVal(); speed();
   if(raw.trim() && vals.length===0){ err('bad numbers'); return; }
   if(vals===null){ err('use commas'); return; }
   if(vals.length){
@@ -321,41 +332,29 @@ function cmp(a,b,ord){
   return ord==='asc' ? (a>b?1:-1) : (a<b?1:-1);
 }
 
-function keyOf(v){
-  var rule=ruleEl.value, x=Math.abs(Number(v)), digits=String(x), sum=0, j;
-  if(rule==='absolute') return x;
-  if(rule==='digitsum'){
-    for(j=0;j<digits.length;j++) sum+=Number(digits[j]);
-    return sum;
-  }
-  if(rule==='lastdigit') return x%10;
-  if(rule==='parity') return x%2===0?0:1;
-  if(rule==='mod') return x%modVal();
-  if(rule==='length') return digits.length;
-  return Number(v);
-}
 function rangeOf(a,b){ var o=[]; for(var i=a;i<=b;i++) o.push(i); return o; }
 
 // 1. bubble - dumb but works
 async function bubble(ord){
   var n=arr.length, done=[], i, j, t;
   for(i=0;i<n-1;i++){
+    draw({i:i,what:'i='+i+' starts pass '+i+': j will walk 0..'+(n-i-2)+' and fix ['+(n-i-1)+']'},done);
     for(j=0;j<n-i-1;j++){
-      draw({compare:[j,j+1]},done);
-      log('cmp '+arr[j]+'/'+arr[j+1]);
+      draw({compare:[j,j+1],i:i,j:j,what:'i='+i+' = current pass; j='+j+' compares ['+j+'] and ['+(j+1)+']'},done);
+      log('i='+i+' j='+j+': cmp '+arr[j]+'/'+arr[j+1]);
       await wait(speed());
       if(ord==='asc'?arr[j]>arr[j+1]:arr[j]<arr[j+1]){
         t=arr[j]; arr[j]=arr[j+1]; arr[j+1]=t;
-        log('sw '+arr[j]+','+arr[j+1]);
-        draw({swap:[j,j+1]},done);
+        log('i='+i+' j='+j+': j swapped ['+j+'] and ['+(j+1)+']');
+        draw({swap:[j,j+1],i:i,j:j,what:'i='+i+' keeps pass; j='+j+' swapped ['+j+'] and ['+(j+1)+']'},done);
         await wait(speed());
       }
     }
     done.unshift(n-i-1);
-    draw({},done);
+    draw({i:i,what:'i='+i+' finished pass '+i+': ['+(n-i-1)+'] is now fixed'},done);
   }
   if(n) done.unshift(0);
-  draw({},rangeOf(0,n-1));
+  draw({what:'i finished all passes, j reached the end'},rangeOf(0,n-1));
 }
 
 // 2. selection
@@ -363,20 +362,23 @@ async function selection(ord){
   var n=arr.length, done=[], i, j, best;
   for(i=0;i<n;i++){
     best=i;
+    draw({i:i,pivot:[i],what:'i='+i+' is the slot to fill; j will scan '+(i+1)+'..'+(n-1)+' for the best value'},done);
     for(j=i+1;j<n;j++){
-      draw({compare:[best,j],pivot:[i]},done);
-      log('best '+arr[best]+' vs '+arr[j]);
+      draw({compare:[best,j],pivot:[i],i:i,j:j,what:'i='+i+' is the slot; j='+j+' tests ['+j+'] against best ['+best+']'},done);
+      log('i='+i+' j='+j+': best '+arr[best]+' vs '+arr[j]);
       await wait(speed());
       if(ord==='asc'?arr[j]<arr[best]:arr[j]>arr[best]) best=j;
     }
     if(best!==i){
       var tmp=arr[i]; arr[i]=arr[best]; arr[best]=tmp;
-      log('put '+arr[i]+' at '+i);
-      draw({swap:[i,best]},done);
+      log('i='+i+' j='+best+': put '+arr[i]+' in slot i');
+      draw({swap:[i,best],i:i,j:best,what:'i='+i+' gets the best value that j found at ['+best+']'},done);
       await wait(speed());
     }
-    done.push(i); draw({},done);
+    done.push(i);
+    draw({i:i,what:'i='+i+' is final, j finished scanning this pass'},done);
   }
+  draw({what:'i filled every slot, array is sorted'},done);
 }
 
 // 3. insertion
@@ -384,97 +386,101 @@ async function insertion(ord){
   var n=arr.length, i, j, key;
   for(i=1;i<n;i++){
     key=arr[i]; j=i-1;
-    draw({pivot:[i]},rangeOf(0,i-1));
-    log('take '+key);
+    draw({pivot:[i],i:i,j:j,what:'i='+i+' took key '+key+'; j='+j+' starts checking the sorted left side'},rangeOf(0,i-1));
+    log('i='+i+' j='+j+': take key '+key);
     await wait(speed());
     while(j>=0 && (ord==='asc'?arr[j]>key:arr[j]<key)){
-      log('shift '+arr[j]);
+      log('i='+i+' j='+j+': shift '+arr[j]+' right');
       arr[j+1]=arr[j]; j--;
-      draw({swap:[j+1]},rangeOf(0,i-1));
+      draw({swap:[j+1],i:i,j:j,what:'i='+i+' holds key '+key+'; j='+j+' shifted ['+(j+1)+'] one step right'},rangeOf(0,i-1));
       await wait(speed());
     }
     arr[j+1]=key;
-    draw({},rangeOf(0,i));
-    log('drop '+key+' @'+(j+1));
+    draw({i:i,j:j,what:'i='+i+' done: dropped key '+key+' at ['+(j+1)+'], j stopped at '+j},rangeOf(0,i));
+    log('i='+i+' j='+j+': drop '+key+' @'+(j+1));
     await wait(speed());
   }
-  draw({},rangeOf(0,n-1));
+  draw({what:'i walked the whole array, j found a spot for every key'},rangeOf(0,n-1));
 }
 
 // 4. merge sort
 async function mergeSort(ord){
   var n=arr.length, buf=arr.slice();
   async function merge(lo,mid,hi){
-    var k,i=lo,j=mid+1;
+    var k,i=lo,j=mid+1, w;
     for(k=lo;k<=hi;k++) buf[k]=arr[k];
     for(k=lo;k<=hi;k++){
-      if(i>mid){ arr[k]=buf[j++]; }
-      else if(j>hi){ arr[k]=buf[i++]; }
+      if(i>mid){ w='i side done, j='+j+' feeds ['+k+']'; arr[k]=buf[j++]; }
+      else if(j>hi){ w='j side done, i='+i+' feeds ['+k+']'; arr[k]=buf[i++]; }
       else {
-        draw({range:[lo,hi],compare:[k]},[]);
-        log('merge cmp '+buf[i]+'/'+buf[j]);
+        draw({range:[lo,hi],compare:[k],i:i,j:j,what:'merge: i='+i+' (left '+buf[i]+') vs j='+j+' (right '+buf[j]+'), write at k='+k},[]);
+        log('i='+i+' j='+j+': merge cmp '+buf[i]+'/'+buf[j]);
         await wait(speed());
         if(cmp(buf[i],buf[j],ord)<=0) arr[k]=buf[i++];
         else arr[k]=buf[j++];
+        w='k='+k+' took the better of i and j';
       }
-      draw({range:[lo,hi],swap:[k]},[]);
+      draw({range:[lo,hi],swap:[k],i:(i<=mid?i:null),j:(j<=hi?j:null),what:w},[]);
     }
   }
   async function split(lo,hi){
     if(lo>=hi) return;
     var mid=Math.floor((lo+hi)/2);
-    draw({range:[lo,hi],pivot:[mid]},[]);
-    log('split '+lo+'..'+hi);
+    draw({range:[lo,hi],pivot:[mid],i:lo,j:mid+1,what:'split ['+lo+'..'+hi+']: i='+lo+' starts left half, j='+(mid+1)+' starts right half'},[]);
+    log('split '+lo+'..'+hi+' (i='+lo+', j='+(mid+1)+')');
     await wait(speed());
     await split(lo,mid); await split(mid+1,hi);
     await merge(lo,mid,hi);
     if(lo===0&&hi===n-1) draw({},rangeOf(0,n-1));
   }
   await split(0,n-1);
-  draw({},rangeOf(0,n-1));
+  draw({what:'i and j merged every half back together'},rangeOf(0,n-1));
 }
 
 // 5. quick sort (Lomuto)
-async function quick(ord, tag){
-  var n=arr.length, pre=tag||'quick';
+async function quick(ord){
+  var n=arr.length;
   async function part(lo,hi){
     var piv=arr[hi], i=lo, j;
-    log(pre+' pivot '+piv+' @'+hi);
-    draw({range:[lo,hi],pivot:[hi]},[]);
+    log('quick pivot '+piv+' @'+hi+', i='+i+' starts the left side');
+    draw({range:[lo,hi],pivot:[hi],i:i,j:lo,what:'pivot='+piv+' @'+hi+'; i='+i+' marks left side, j='+lo+' starts scanning'},[]);
     await wait(speed());
     for(j=lo;j<hi;j++){
-      draw({range:[lo,hi],pivot:[hi],compare:[j,i]},[]);
-      log('i='+i+' j='+j+' vs piv '+piv);
+      draw({range:[lo,hi],pivot:[hi],compare:[j,i],i:i,j:j,what:'i='+i+' is the left-side border; j='+j+' tests ['+j+']='+arr[j]+' vs pivot '+piv},[]);
+      log('i='+i+' j='+j+': vs piv '+piv);
       await wait(speed());
       if(ord==='asc'?arr[j]<piv:arr[j]>piv){
         if(i!==j){
           [arr[i],arr[j]]=[arr[j],arr[i]];
-          log('swap '+arr[i]+' <-> '+arr[j]);
-          draw({range:[lo,hi],pivot:[hi],swap:[i,j]},[]);
+          log('i='+i+' j='+j+': j found left-side value, swap, then i++');
+          draw({range:[lo,hi],pivot:[hi],swap:[i,j],i:i,j:j,what:'j='+j+' belongs left, so i='+i+' and j='+j+' swapped, then i moves right'},[]);
           await wait(speed());
-        }
+        } else log('i='+i+' j='+j+': already on left side, i++');
         i++;
       }
     }
     if(i!==hi){
       var t=arr[i]; arr[i]=arr[hi]; arr[hi]=t;
-      log('pivot '+piv+' -> '+i);
-      draw({range:[lo,hi],swap:[i,hi],pivot:[i]},[]);
+      log('pivot '+piv+' -> i='+i);
+      draw({range:[lo,hi],swap:[i,hi],pivot:[i],i:i,j:hi,what:'i='+i+' is where pivot '+piv+' belongs; j='+hi+' held the pivot'},[]);
       await wait(speed());
-    } else log('pivot '+piv+' stays at '+i);
+    } else {
+      log('pivot '+piv+' stays at i='+i);
+      draw({range:[lo,hi],pivot:[i],i:i,j:hi,what:'i='+i+' is already the pivot spot'},[]);
+    }
     return i;
   }
   async function rec(lo,hi){
-    if(lo>=hi){ if(lo===hi) draw({pivot:[lo]},[]); return; }
-    draw({range:[lo,hi]},[]);
-    log(pre+' range '+lo+'..'+hi);
+    if(lo>=hi){ if(lo===hi) draw({pivot:[lo],what:'one item at ['+lo+'], nothing to split'},[]); return; }
+    draw({range:[lo,hi],i:lo,j:hi,what:'work on ['+lo+'..'+hi+']: i='+lo+' j='+hi},[]);
+    log('quick range '+lo+'..'+hi);
     await wait(speed());
     var p=await part(lo,hi);
-    draw({pivot:[p],range:[lo,hi]},[p]);
+    draw({pivot:[p],range:[lo,hi],i:p,what:'pivot ['+p+'] is final, i='+p},[p]);
     await rec(lo,p-1); await rec(p+1,hi);
   }
   await rec(0,n-1);
-  draw({},rangeOf(0,n-1));
+  draw({what:'i and j split every range around its pivot'},rangeOf(0,n-1));
 }
 
 // 6. heap sort. careful with root index here
@@ -484,148 +490,43 @@ async function heapSort(ord){
   async function sink(sz,root){
     var best=root, l=2*root+1, r=2*root+2;
     if(l<sz){
-      draw({compare:[best,l],range:[0,sz-1]},rangeOf(sz,n-1));
-      log(arr[best]+' vs L'+arr[l]);
+      draw({compare:[best,l],range:[0,sz-1],i:root,j:l,what:'i='+root+' is parent, j='+l+' is its left child'},rangeOf(sz,n-1));
+      log('i='+root+' j='+l+': '+arr[best]+' vs L'+arr[l]);
       await wait(speed());
       if(better(arr[l],arr[best])) best=l;
     }
     if(r<sz){
-      draw({compare:[best,r],range:[0,sz-1]},rangeOf(sz,n-1));
-      log(arr[best]+' vs R'+arr[r]);
+      draw({compare:[best,r],range:[0,sz-1],i:root,j:r,what:'i='+root+' checks best ['+best+'], j='+r+' is right child'},rangeOf(sz,n-1));
+      log('i='+root+' j='+r+': '+arr[best]+' vs R'+arr[r]);
       await wait(speed());
       if(better(arr[r],arr[best])) best=r;
     }
     if(best!==root){
       [arr[root],arr[best]]=[arr[best],arr[root]];
-      log('fix '+root+','+best);
-      draw({swap:[root,best],range:[0,sz-1]},rangeOf(sz,n-1));
+      log('i='+root+' j='+best+': fix swap');
+      draw({swap:[root,best],range:[0,sz-1],i:root,j:best,what:'i='+root+' swaps with j='+best+', then sinks again'},rangeOf(sz,n-1));
       await wait(speed());
       await sink(sz,best);
     }
   }
   log('heap '+(ord==='asc'?'max':'min'));
-  for(var i=Math.floor(n/2)-1;i>=0;i--){ draw({pivot:[i]},[]); await wait(speed()); await sink(n,i); }
+  for(var i=Math.floor(n/2)-1;i>=0;i--){
+    draw({pivot:[i],i:i,what:'build heap: i='+i+' is the next parent to sink'},[]);
+    await wait(speed()); await sink(n,i);
+  }
   for(var end=n-1;end>0;end--){
     var t=arr[0]; arr[0]=arr[end]; arr[end]=t;
-    log(arr[end]+' -> '+end);
-    draw({swap:[0,end]},rangeOf(end,n-1));
+    log('i=0 j='+end+': '+arr[end]+' -> '+end);
+    draw({swap:[0,end],i:0,j:end,what:'i=0 (root) swaps with j='+end+' (last item), then fix heap'},rangeOf(end,n-1));
     await wait(speed());
     await sink(end,0);
   }
-  draw({},rangeOf(0,n-1));
-}
-
-// 7. external - fake it with chunks
-async function external(ord){
-  var n=arr.length, cs=Math.min(chunkVal(),n), chunks=[], i, lo, hi;
-  chunkEl.value=cs;
-  for(i=0;i<n;i+=cs) chunks.push([i,Math.min(i+cs-1,n-1)]);
-  log('ext '+chunks.length+'x'+cs);
-  draw({range:[0,n-1]},[]); await wait(speed());
-  for(var c=0;c<chunks.length;c++){
-    lo=chunks[c][0]; hi=chunks[c][1];
-    log('c'+(c+1)+' '+lo+'..'+hi);
-    for(i=lo+1;i<=hi;i++){
-      var key=arr[i], j=i-1;
-      while(j>=lo && (ord==='asc'?arr[j]>key:arr[j]<key)){
-        arr[j+1]=arr[j]; j--;
-        draw({range:[lo,hi],swap:[j+1]},[]);
-        log('c'+(c+1)+' shift');
-        await wait(speed());
-      }
-      arr[j+1]=key; draw({range:[lo,hi],swap:[j+1]},[]);
-    }
-    draw({range:[lo,hi]},rangeOf(lo,hi)); await wait(speed());
-  }
-  var cur=[];
-  for(c=0;c<chunks.length;c++) cur.push([chunks[c][0],chunks[c][1]]);
-  while(cur.length>1){
-    var nxt=[];
-    for(i=0;i<cur.length;i+=2){
-      if(i+1>=cur.length){ nxt.push(cur[i]); continue; }
-      var a=cur[i], b=cur[i+1], L=arr.slice(a[0],a[1]+1), R=arr.slice(a[1]+1,b[1]+1);
-      var li=0, ri=0;
-      log('m '+a[0]+'..'+a[1]+' + '+(a[1]+1)+'..'+b[1]);
-      for(var k=a[0];k<=b[1];k++){
-        if(li>=L.length) arr[k]=R[ri++];
-        else if(ri>=R.length) arr[k]=L[li++];
-        else {
-          draw({range:[a[0],b[1]]},[]);
-          if(cmp(L[li],R[ri],ord)<=0) arr[k]=L[li++]; else arr[k]=R[ri++];
-        }
-        draw({range:[a[0],b[1]],swap:[k]},[]);
-        await wait(speed());
-      }
-      nxt.push([a[0],b[1]]);
-    }
-    cur=nxt;
-  }
-  draw({},rangeOf(0,n-1));
-}
-
-// 8. custom key (rule from select)
-async function custom(ord){
-  var n=arr.length, buf=arr.slice();
-  function keyStr(v){ return v+' k='+keyOf(v); }
-  log('custom '+ruleEl.value+' '+(ord==='asc'?'up':'down'));
-  async function merge(lo,mid,hi){
-    var k,i=lo,j=mid+1;
-    for(k=lo;k<=hi;k++) buf[k]=arr[k];
-    for(k=lo;k<=hi;k++){
-      if(i>mid) arr[k]=buf[j++];
-      else if(j>hi) arr[k]=buf[i++];
-      else {
-        draw({range:[lo,hi],compare:[k]},[]);
-        log(keyStr(buf[i])+' vs '+keyStr(buf[j]));
-        await wait(speed());
-        var ka=keyOf(buf[i]), kb=keyOf(buf[j]);
-        if(ka!==kb){ if(cmp(ka,kb,ord)<=0) arr[k]=buf[i++]; else arr[k]=buf[j++]; }
-        else { if(cmp(buf[i],buf[j],ord)<=0) arr[k]=buf[i++]; else arr[k]=buf[j++]; }
-      }
-      draw({range:[lo,hi],swap:[k]},[]);
-    }
-  }
-  async function split(lo,hi){
-    if(lo>=hi) return;
-    var mid=Math.floor((lo+hi)/2);
-    await split(lo,mid); await split(mid+1,hi);
-    await merge(lo,mid,hi);
-  }
-  await split(0,n-1);
-  draw({},rangeOf(0,n-1));
-}
-
-// 9. comparison-based demo
-async function compDemo(ord){
-  var n=arr.length, buf=arr.slice();
-  log('cmp demo');
-  async function merge(lo,mid,hi){
-    var k,i=lo,j=mid+1;
-    for(k=lo;k<=hi;k++) buf[k]=arr[k];
-    for(k=lo;k<=hi;k++){
-      if(i>mid) arr[k]=buf[j++];
-      else if(j>hi) arr[k]=buf[i++];
-      else {
-        log(buf[i]+' ? '+buf[j]);
-        if(cmp(buf[i],buf[j],ord)<=0) arr[k]=buf[i++]; else arr[k]=buf[j++];
-      }
-      draw({range:[lo,hi],swap:[k]},[]);
-      await wait(speed());
-    }
-  }
-  async function split(lo,hi){
-    if(lo>=hi) return;
-    var mid=Math.floor((lo+hi)/2);
-    await split(lo,mid); await split(mid+1,hi);
-    await merge(lo,mid,hi);
-  }
-  await split(0,n-1);
-  draw({},rangeOf(0,n-1));
+  draw({what:'i and j finished building and emptying the heap'},rangeOf(0,n-1));
 }
 
 async function start(){
   if(running) return;
-  sizeVal(); speed(); modVal(); chunkVal();
+  sizeVal(); speed();
   var raw=fixDigits(manualEl.value).trim();
   if(raw){
     var v=readList(raw);
@@ -649,10 +550,6 @@ async function start(){
     else if(algo==='merge') await mergeSort(ord);
     else if(algo==='quick') await quick(ord);
     else if(algo==='heap') await heapSort(ord);
-    else if(algo==='external') await external(ord);
-    else if(algo==='custom') await custom(ord);
-    else if(algo==='comparison') await compDemo(ord);
-    else if(algo==='inplace'){ log('in-place quick'); await quick(ord,'in-place'); }
     status('Sorting complete','done');
     log('=> ['+arr.join(', ')+']');
   }catch(e){
@@ -666,14 +563,11 @@ async function start(){
 genBtn.addEventListener('click',makeArray);
 startBtn.addEventListener('click',start);
 algoEl.addEventListener('change',function(){ showInfo(); draw(); });
-ruleEl.addEventListener('change',function(){ showInfo(); draw(); });
-var nums=[sizeEl,speedEl,modEl,chunkEl];
+var nums=[sizeEl,speedEl];
 for(var q=0;q<nums.length;q++){
   nums[q].addEventListener('blur',function(){
     if(this===sizeEl) sizeVal();
-    else if(this===speedEl) speed();
-    else if(this===modEl) modVal();
-    else chunkVal();
+    else speed();
   });
 }
 showInfo(); clearLog(); makeArray();
